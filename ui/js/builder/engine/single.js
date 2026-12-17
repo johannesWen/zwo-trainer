@@ -162,15 +162,15 @@ export function buildSingle(input, ctx) {
     : input.source === 'library' ? ['library', 'library', 'library'] : ['library', 'composed', 'composed'];
   let lastFormat;
   for (let i = 0; i < 3; i++) {
-    const r = makeRng(`${seed}|opt${i}`);
+    const optionSeed = `${seed}|opt${i}`;
     const lv = levelTargets(ath, cats[i]);
     const variant = cats[i] === 'endurance' && i === 2 ? { tempoInserts: true } : {};
     const wo = makeWorkout(ctx, {
-      category: cats[i], durMin: input.durMin, x: sessionX(ath, 0.5), flags: { ...flags, ...variant }, rng: r,
+      category: cats[i], durMin: input.durMin, x: sessionX(ath, 0.5), flags: { ...flags, ...variant }, rng: makeRng(optionSeed),
       source: sources[i], used, ...lv, avoidFormat: lastFormat, role: 'single',
     });
     lastFormat = wo.format;
-    out.push(wo);
+    out.push({ ...wo, seed: optionSeed });
   }
   return out;
 }

@@ -22,6 +22,16 @@ function prep(entry) {
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
+const EFFORT_FLOOR = { tempo: 0.8, sweetspot: 0.86, threshold: 0.9, vo2max: 1.06, anaerobic: 1.2, sprint: 1.5 };
+
+function mainEfforts(main, category) {
+  const { power } = toTimeline(toSegments(main));
+  const efforts = detectEfforts(power, EFFORT_FLOOR[category]);
+  if (category === 'anaerobic') return efforts.filter((e) => e.dur >= 15);
+  if (category === 'sprint') return efforts.filter((e) => e.dur <= 30);
+  return efforts;
+}
+
 /**
  * Does the main set train what its type promises? The classifier labels by work minutes,
  * so e.g. 8x1min at FTP counts as "threshold" and 30/30s at 90 % as "sweet spot".
@@ -31,41 +41,38 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length 
  */
 export function structureFits(main, category) {
   if (!['sweetspot', 'threshold', 'anaerobic', 'sprint'].includes(category)) return true;
-  const { power } = toTimeline(toSegments(main));
+  const eff = mainEfforts(main, category);
   if (category === 'sweetspot' || category === 'threshold') {
-    const [thr, minDur] = category === 'sweetspot' ? [0.86, 240] : [0.9, 180];
-    const eff = detectEfforts(power, thr);
+    const minDur = category === 'sweetspot' ? 240 : 180;
     const total = eff.reduce((a, e) => a + e.dur, 0);
     const long = eff.filter((e) => e.dur >= minDur).reduce((a, e) => a + e.dur, 0);
     return total > 0 && long >= 0.6 * total;
   }
   if (category === 'anaerobic') {
-    const eff = detectEfforts(power, 1.2).filter((e) => e.dur >= 15);
     return eff.length > 0 && median(eff.map((e) => e.restAfter / e.dur)) >= 1.5;
   }
-  const eff = detectEfforts(power, 1.5).filter((e) => e.dur <= 30);
   return eff.length > 0 && median(eff.map((e) => e.max)) >= 1.7 && median(eff.map((e) => e.restAfter)) >= 120;
 }
 
-const shortDur = (sec) => (sec >= 60 ? `${+(sec / 60).toFixed(1).replace(/\.0$/, '')}min` : `${Math.round(sec)}s`);
+function shortDur(sec) {
+  if (sec < 60) return `${sec}s`;
+  return `${Math.floor(sec / 60)}min` + (sec % 60 ? `${sec % 60}s` : '');
+}
 
 /** Own label for a main set, e.g. "Sweet Spot 3x10min" — built from the efforts, never from the library title. */
 export function structureLabel(main, category) {
-  const { power } = toTimeline(toSegments(main));
-  const efforts = detectEfforts(power, 0.8).filter((e) => e.dur >= 10);
+  const efforts = mainEfforts(main, category).filter((e) => e.dur >= 10);
   const cat = CATEGORY_INFO[category].label;
   if (!efforts.length) return cat;
   const total = efforts.reduce((x, e) => x + e.dur, 0);
   if (efforts.length === 1) return `${cat} ${shortDur(total)}`;
   // the dominant repeated effort length (short surges and openers do not count)
-  const groups = {};
-  for (const e of efforts) {
-    const k = e.dur >= 60 ? Math.round(e.dur / 30) * 30 : Math.round(e.dur / 5) * 5;
-    (groups[k] ||= []).push(e);
+  const counts = new Map();
+  for (const { dur } of efforts) counts.set(dur, (counts.get(dur) || 0) + 1);
+  for (const [dur, count] of counts) {
+    if (count >= 2 && count * dur >= total * 0.6) return `${cat} ${count}x${shortDur(dur)}`;
   }
-  const [k, g] = Object.entries(groups).sort((x, y) => y[1].length * +y[0] - x[1].length * +x[0])[0];
-  if (g.length >= 2 && g.length * +k >= total * 0.6) return `${cat} ${g.length}x${shortDur(+k)}`;
-  const work = shortDur(Math.max(60, Math.round(total / 60) * 60));
+  const work = shortDur(total);
   return efforts.length <= 6 ? `${cat} ${efforts.length} efforts, ${work}` : `${cat} mixed, ${work} work`;
 }
 

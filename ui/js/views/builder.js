@@ -53,14 +53,11 @@ function generator() {
   </form><div class="b-results" aria-live="polite"></div>`;
 }
 
-function proposal({ category, w }, i) {
+function proposal({ name, w }, i) {
   const m = stats(w, ftp());
   const profile = w.segments.map((s) => [s.duration, s.p0, s.p1]);
-  const main = w.segments.filter((s) => s.type === 'steady' && s.p0 >= .8);
-  const longest = Math.max(0, ...main.map((s) => s.duration));
-  const count = main.filter((s) => s.duration === longest).length;
   return html`<button class="card b-option" data-act="use" data-i="${i}">
-    <span class="eyebrow">${tHtml('bOption', { n: i + 1 })}</span><h2>${label(category)}${count > 1 && html` <small>· ${count} × ${fmtTime(longest)}</small>`}</h2>
+    <span class="eyebrow">${tHtml('bOption', { n: i + 1 })}</span><h2>${name}</h2>
     ${raw(miniProfile(profile, bounds(), { width: 360, height: 78 }))}
     <span class="meta">${fmtTime(w.duration)} · ${m.tss} TSS · ${m.intensity.toFixed(2)} IF</span>
     <span class="link">${tHtml('bChoose')} →</span></button>`;
@@ -195,8 +192,8 @@ export function renderBuilder(host, file) {
       back, blank: () => begin({ name: t('bNew'), blocks: [] }),
       resume: () => begin(draft.document, draft.root === library.root ? draft.source : null, true),
       use: (el) => {
-        const { category, blocks } = results[+el.dataset.i];
-        return begin({ name: label(category) + ' · ' + recipe.durMin + ' min', blocks, generator: recipe });
+        const { name, blocks } = results[+el.dataset.i];
+        return begin({ name, blocks, generator: recipe });
       },
       template: () => {
         const items = allWorkouts();

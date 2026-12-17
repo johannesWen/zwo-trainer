@@ -261,7 +261,7 @@ UI (vanilla ES modules) ──invoke(cmd, args)──▶ Rust commands (lib.rs) 
 
 ## Things that are easy to get wrong
 
-- **Builder:** edit single workouts offline. Keep the engine and its data off the startup path. The Rust writer only targets direct children of My Workouts. Preserve the source revision check, copy-only imports, and profile-local draft isolation. See [docs/workout-builder.md](docs/workout-builder.md) for the upstream snapshot and data refresh.
+- **Builder:** edit single workouts offline. Keep the engine and its data off the startup path. Use the generator’s main-set label for English suggestion titles and preserve the rider’s editable name. The Rust writer only targets direct children of My Workouts. Preserve the source revision check, copy-only imports, and profile-local draft isolation. See [docs/workout-builder.md](docs/workout-builder.md) for the upstream snapshot and data refresh.
 - **Ramps:** `PowerLow` is the start and `PowerHigh` the end (cooldowns descend). `IntervalsT` expands into on/off segments with `rep` / `reps`.
 - **Symlinks in the library:** a linked folder or `.zwo` counts as what it points to; `walk` remembers resolved folders, so a link back up the tree is scanned once, not forever.
 - **Plans vs collections:** `library::folder_kind` says `plan` only when a folder spans ≥ 2 weeks; converters name collections `Week01_Day01…DayNN`, so "1 week" is meaningless. The UI decides with `isPlan()`: rider override (`settings.folderKinds`) → active/started plan → library kind. Don't show week/day labels for collections (`showWeekDay`).

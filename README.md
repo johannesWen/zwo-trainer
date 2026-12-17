@@ -143,6 +143,7 @@ Deleting goes to the system Trash (Recycle Bin on Windows), so it can be restore
 Choose **Workouts → + Create workout**. You can also create your first workout from the empty library.
 
 - **Generate** a session of 30–180 minutes in five-minute steps. Pick a training type or let the builder choose. Under **Advanced**, set a goal, rider type, experience, focus areas and cadence drills. The weekly hours estimate uses the actual time ridden in the last six weeks. Adjust it to include other riding. Compare up to three distinct suggestions, ask for new ones or select one to edit.
+  Each suggestion has an English series name and a description of its main set. For example, **Golden Zone: Sweet Spot 3x10min** has three ten-minute efforts. Mixed sets can show total work time, such as **Tempo 2 efforts, 19min45s**. Endurance and recovery titles include the total ride time. You can rename the workout in the editor. Editing intervals or changing the app language keeps your title.
 - **Start blank** and add warm-up, steady, interval, ramp, recovery, free ride and cool-down blocks.
 - **Use a template** or choose **⋯ → Edit a copy** on a library workout. Only supported steps, cadence targets and messages carry over. The original and any plan progress stay intact.
 
@@ -432,6 +433,6 @@ Nothing is sent anywhere except what you enable: uploads to the platforms you co
 
 zwoTrainer is free and open source under the [MIT License](LICENSE) © 2026 SteffenR.
 
-The offline generator uses code and derived data from [zwoWorkoutBuilder](docs/workout-builder.md). Its upstream snapshot has no explicit licence. Redistribution rights are unconfirmed.
+The offline generator adapts code and derived data from [zwoWorkoutBuilder](https://github.com/steffenr/zwo-workout-builder) under the MIT License (© 2026 SteffenR). See the [source revision and adaptations](docs/workout-builder.md).
 
 The installers bundle open-source Rust crates under their own licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 and others). Their notices are attached to every release as `THIRD-PARTY-NOTICES.html` and linked in the app under *Settings → App → About*. The countdown and end-of-workout sounds in `ui/sounds/` are under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Zwift, Garmin, Strava, Intervals.icu and COROS are trademarks of their owners; zwoTrainer isn't affiliated with them.
