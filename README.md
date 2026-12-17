@@ -140,10 +140,11 @@ Deleting goes to the system Trash (Recycle Bin on Windows), so it can be restore
 
 ### Create a workout
 
-Choose **Workouts → + Create workout**. You can also create your first workout from the empty library.
+Choose **Workouts → + Create workout**. You can also create your first workout from the empty library. The template and blank workout buttons sit beside the title. If you have a draft, choose **Resume editing** just below them.
 
-- **Generate** a session of 30–180 minutes in five-minute steps. Pick a training type or let the builder choose. Under **Advanced**, set a goal, rider type, experience, focus areas and cadence drills. The weekly hours estimate uses the actual time ridden in the last six weeks. Adjust it to include other riding. Compare up to three distinct suggestions, ask for new ones or select one to edit.
-  Each suggestion has an English series name and a description of its main set. For example, **Golden Zone: Sweet Spot 3x10min** has three ten-minute efforts. Mixed sets can show total work time, such as **Tempo 2 efforts, 19min45s**. Endurance and recovery titles include the total ride time. You can rename the workout in the editor. Editing intervals or changing the app language keeps your title.
+- **Generate** a session by choosing a workout type, duration (30–180 minutes in five-minute steps) and intensity. Under **Advanced**, set a goal, rider type, experience and cadence drills. Choose **Pick for me** as the workout type to set focus areas. Adjust the weekly hours estimate from the last six weeks to include other riding.
+  Choose **Show suggestions** to compare up to three profiles, their durations, TSS and intensity factors. Choose **New suggestions** for another set. Changing any generator setting clears the suggestions. Select a card to edit it, or press Tab from the generator button to reach the first card and Enter to open it.
+  Each card shows an English series name above its main set. For example, **Golden Zone: Sweet Spot 3x10min** has three ten-minute efforts. Mixed sets can show total work time, such as **Tempo 2 efforts, 19min45s**. Endurance and recovery titles include the total ride time. You can rename the workout in the editor. Editing intervals or changing the app language keeps your title.
 - **Start blank** and add warm-up, steady, interval, ramp, recovery, free ride and cool-down blocks.
 - **Use a template** or choose **⋯ → Edit a copy** on a library workout. Only supported steps, cadence targets and messages carry over. The original and any plan progress stay intact.
 
