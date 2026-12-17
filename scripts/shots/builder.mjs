@@ -407,6 +407,16 @@ try {
     assert.equal(await field('name').inputValue(), name);
     await s.click('.b-head [data-act=save]');
     await page.waitForSelector('.wrow[data-file^="My Workouts/"]');
+    const [group, entry] = {
+      en: ['Custom Workouts', 'My Workouts'],
+      de: ['Eigene Workouts', 'Meine Workouts'],
+      fr: ['Séances personnalisées', 'Mes séances'],
+    }[language];
+    const side = page.getByRole('complementary');
+    assert.ok(await side.getByRole('button', { name: group, expanded: true }).isVisible());
+    assert.ok(await side.getByRole('button', { name: entry + ' 1', exact: true }).isVisible());
+    assert.ok(await page.getByRole('heading', { name: entry, exact: true }).isVisible());
+    await checkWidth();
     await s.click('.wrow[data-file^="My Workouts/"] .more');
     await act('build');
     await page.waitForSelector('[data-act=saveAs]');

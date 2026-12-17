@@ -285,6 +285,8 @@ export const fr = {
   favorites: 'Favoris',
   recentlyRidden: 'Roulées récemment',
   singleWorkouts: 'Séances isolées',
+  customWorkouts: 'Séances personnalisées',
+  myWorkouts: 'Mes séances',
   collections: 'Collections',
   searchWorkouts: 'Rechercher des séances…',
   filterIntensity: 'Filtrer par intensité d’entraînement',

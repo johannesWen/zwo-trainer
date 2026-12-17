@@ -4,7 +4,7 @@ import { api, loadLibrary } from '../app.js';
 import { bindActions } from '../actions.js';
 import { invoke } from '../ble.js';
 import { startRide } from '../ride/ride.js';
-import { wf } from './library.js';
+import { CUSTOM_WORKOUTS, wf } from './library.js';
 import { isPlan } from './parts.js';
 import { html, mount, raw, tHtml, tText } from '../html.js';
 import { t } from '../i18n/index.js';
@@ -126,7 +126,7 @@ export function renderBuilder(host, file) {
         }
         if (!active()) return;
         store(null);
-        Object.assign(wf, { folder: 'My Workouts', q: '', dur: 'all', zones: new Set(), sort: 'name', limit: 80 });
+        Object.assign(wf, { folder: CUSTOM_WORKOUTS, q: '', dur: 'all', zones: new Set(), sort: 'name', limit: 80 });
         if (mode() !== 'workouts') {
           state.settings.mode = 'workouts';
           await api.saveState();

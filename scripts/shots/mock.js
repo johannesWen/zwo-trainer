@@ -62,6 +62,15 @@ export function tauriMock(data) {
     save_profile: ({ profile: p }) => { Object.assign(profile, structuredClone(p)); return { ok: true }; },
     switch_profile: ({ id }) => { profile = profiles.find((p) => p.id === id); return appState(); },
     scan_library: () => data.library,
+    trash_in_library: ({ rel }) => {
+      for (const folder of data.library.plans) {
+        folder.workouts = folder.workouts.filter((w) => w.file !== rel);
+        folder.count = folder.workouts.length;
+      }
+      data.library.plans = data.library.plans.filter((p) => p.count && p.id !== rel);
+      data.library.singles = data.library.singles.filter((w) => w.file !== rel);
+      delete data.workouts[rel];
+    },
     pick_zwo_dir: () => { data.library.exists = true; return data.library.root; },
     save_workout: async ({ document, source }) => {
       const { expand } = await import('/js/builder/model.js');
