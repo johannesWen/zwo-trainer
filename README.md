@@ -160,11 +160,13 @@ Choose **% FTP** (default) or **Watts** above the block settings. The editor rem
 
 The diagram shows duration, estimated TSS, intensity factor and average power. **Details** adds normalized power, maximum target, estimated work and time in each zone. TSS uses the same estimate as the library. IF uses a 30-second rolling power average. Untargeted blocks count as 60% FTP for these estimates. Above 100 expanded steps the FIT recording still contains the ride, but omits the planned steps.
 
-Use Ctrl (Command on Mac) with Z / Shift+Z to undo / redo, C / V to copy / paste blocks outside text fields, D to duplicate and S to save. One local draft per rider is available under **Create workout → Resume editing**. Generator preferences follow the rider through profile sync. Drafts stay in local webview storage. You can sync the workouts folder separately.
+Use Ctrl (Command on Mac) with Z / Shift+Z to undo / redo, C / V to copy / paste blocks outside text fields, D to duplicate and S to save.
+
+Each rider has one local draft. Choose **Create workout → Resume editing** to recover your title, blocks, groups and messages. Starting another workout asks before replacing it. Cancelling the folder picker or a failed save keeps the draft available. If local storage is unavailable, you can still resume during this session. **Save before closing the app** to keep those edits. Generator preferences follow the rider through profile sync. Drafts stay on this device. You can sync the workouts folder separately.
 
 **Save** writes a regular `.zwo` to **My Workouts** inside the selected workouts folder. Riders using this folder share the files. If the folder is missing, choose one when saving. **Save and ride** also opens the usual ride screen. Pedal or press Space to start. An ordinary ride does not advance a plan.
 
-Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If the file changed externally, save a copy. Built-in FTP tests remain separate.
+Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If you change the workouts folder, even temporarily, or resume a draft whose source is now part of a plan, **Save** creates a copy. If the file changed externally, save a copy. Built-in FTP tests remain separate.
 
 ---
 

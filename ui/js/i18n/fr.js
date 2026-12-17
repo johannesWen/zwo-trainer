@@ -18,7 +18,7 @@ export const fr = {
   bAgain: 'Autres propositions',
   bOption: 'Variante {n}',
   bChoose: 'Choisir et modifier',
-  bDraftError: 'Brouillon local indisponible. Enregistrez avant de quitter.',
+  bDraftError: 'Brouillon local indisponible. Enregistrez avant de fermer l’application.',
   bReplace: 'Remplacer le brouillon non enregistré ?',
   bReplaceOk: 'Remplacer',
   bChanged: 'Séance modifiée en dehors de l’éditeur',

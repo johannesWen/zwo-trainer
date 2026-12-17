@@ -19,7 +19,7 @@ export const en = {
   bAgain: 'New suggestions',
   bOption: 'Option {n}',
   bChoose: 'Choose and edit',
-  bDraftError: 'Local draft storage unavailable. Save before leaving.',
+  bDraftError: 'Local draft storage unavailable. Save before closing the app.',
   bReplace: 'Replace unsaved draft?',
   bReplaceOk: 'Replace',
   bChanged: 'Workout changed outside the editor',

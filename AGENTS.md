@@ -32,7 +32,7 @@ ui/                         frontend — static files served by Tauri (frontendD
   js/views/                 one module per screen (mirrors css/views/), each exporting its render function(s) or dialog:
                             home (renderHome, renderEmpty), plan (renderPlan), library (renderWorkouts, wf filters, openPreview), tests (renderTests, applyFtp), history (renderHistory), settings (below)
   js/views/builder.js       lazy #/builder route, preferences, local drafts, generation, save and ride
-  js/builder/               editor.js (controls and diagram), model.js (steps, groups and stats), engine/ (offline single workouts, see docs/workout-builder.md)
+  js/builder/               drafts.js (local storage and per-rider session fallback), editor.js (controls and diagram), model.js (steps, groups and stats), engine/ (offline single workouts, see docs/workout-builder.md)
   js/views/parts.js         pieces several views share: isPlan, planMeta, showWeekDay, descriptionBlock, favs / isFav / starBtn, progressBar, weekDay, workoutRow, segmentText
   js/views/settings.js      Settings dialog: openSettings, one markup function per tab, bindSettingsFields (FIELDS), settingsActions
   js/ride/ride.js           startRide / startTest, the Ride class (loop, drive / render, recording, keys, controllers, compact view)
@@ -116,7 +116,7 @@ node --test scripts/compact-ride.test.mjs             # compact/full transition 
 npx -y -p playwright node scripts/shots/compact-fit.mjs   # compact view: nothing overflows or clips at 11 sizes (--theme, --lang, --scenario; ~10 min for all)
 node --test scripts/zone-bands.test.mjs                # zoneBands: one fill per zone a segment passes through
 node --test scripts/builder.test.mjs                   # generator, grouping, metrics and import
-npx -y -p playwright node scripts/shots/builder.mjs     # sidebar keyboard controls and filters, builder through save, reopen and simulated ride
+npx -y -p playwright node scripts/shots/builder.mjs     # sidebar, drafts across riders and folders, templates, save recovery, reopen and simulated ride
 npx -y -p playwright node scripts/shots/builder-reorder.mjs  # block preview, scrolling, cancellation, draft, history and keyboard focus in both themes
 npx -y -p playwright node scripts/shots/builder-layout.mjs  # Create workout layout, keyboard focus and stale results across sizes, languages and themes
 node --test scripts/battery.test.mjs                   # battery state, lowest level, badge
@@ -264,6 +264,7 @@ UI (vanilla ES modules) ──invoke(cmd, args)──▶ Rust commands (lib.rs) 
 ## Things that are easy to get wrong
 
 - **Builder:** edit single workouts offline. Keep the engine and its data off the startup path. Use the generator’s main-set label for English suggestion titles and preserve the rider’s editable name. The Rust writer only targets direct children of My Workouts. Preserve the source revision check, copy-only imports, and profile-local draft isolation. See [docs/workout-builder.md](docs/workout-builder.md) for the upstream snapshot and data refresh.
+- **Drafts:** keep the latest edits per rider in memory if local storage fails. Detach the source when changing folders, even if the builder is closed. Resume as a copy if the library is missing or the source belongs to a plan. Consume the file route once so redrawing Settings cannot reopen a workout.
 - **Builder power:** merge generator preferences into `settings.builder` to preserve the rider’s `powerUnit` (default `percent`). Unit changes only redraw the inputs. Keep `p0` and `p1` as FTP fractions and round only for display.
 - **Builder messages:** keep edits in the form until confirmation. Preserve the original text, including line breaks, when only the delay changes. `expand(blocks, { preview: true })` preserves chart geometry when a message falls outside its step. Check `invalidCue` before enabling save. Normal expansion and the Rust writer require a nonblank message with a step-relative offset from zero up to, but excluding, the step duration. Keep imported repetitions separate when they have individual messages.
 - **Ramps:** `PowerLow` is the start and `PowerHigh` the end (cooldowns descend). `IntervalsT` expands into on/off segments with `rep` / `reps`.

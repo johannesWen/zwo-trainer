@@ -18,7 +18,7 @@ export const de = {
   bAgain: 'Neue Vorschläge',
   bOption: 'Variante {n}',
   bChoose: 'Auswählen und bearbeiten',
-  bDraftError: 'Entwurfsspeicher nicht verfügbar. Vor dem Verlassen speichern.',
+  bDraftError: 'Entwurfsspeicher nicht verfügbar. Vor dem Schließen der App speichern.',
   bReplace: 'Ungespeicherten Entwurf ersetzen?',
   bReplaceOk: 'Ersetzen',
   bChanged: 'Workout wurde außerhalb des Editors geändert',
