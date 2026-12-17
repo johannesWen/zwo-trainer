@@ -23,13 +23,14 @@ async function checkKeyboard(s) {
   await s.key('Enter');
   await s.wait('[data-act=use]');
   assert.deepEqual(await focused(), { control: 'generate', visible: true, ring: true });
-  await tab('use');
-  for (const control of [...advanced.reverse(), 'SUMMARY', 'intensity', 'durMin', 'category', 'blank', 'template', 'back']) {
+  for (let i = 0; i < 3; i++) await tab('use');
+  for (const control of ['use', 'use', ...advanced.reverse(), 'SUMMARY', 'intensity', 'durMin', 'category', 'resume', 'blank', 'template', 'back']) {
     await tab(control, 'Shift+Tab');
   }
+  await s.click('.b-generator summary');
 }
 
-async function checkLayout(page, expanded) {
+async function checkLayout(page, expanded, advancedColumns) {
   const box = (selector) => page.locator(selector).boundingBox();
   const title = await box('.b-start h1'), blank = await box('[data-act=blank]');
   aligned(title.y + title.height / 2, blank.y + blank.height / 2);
@@ -42,7 +43,7 @@ async function checkLayout(page, expanded) {
   const first = await box('[name=category]'), last = await box('[name=intensity]');
   const rows = [['category', 'durMin', 'intensity']];
   if (expanded) {
-    if (page.viewportSize().width === 900) rows.push(['goal', 'riderType'], ['years', 'hours']);
+    if (advancedColumns === 2) rows.push(['goal', 'riderType'], ['years', 'hours']);
     else rows.push(['goal', 'riderType', 'years', 'hours']);
     const help = await box('.b-generator small'), hours = await box('[name=hours]');
     aligned(help.x, hours.x);
@@ -61,14 +62,13 @@ async function checkLayout(page, expanded) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 }
 
-async function checkCards(page, count) {
+async function checkCards(page, count, columns = count) {
   const cards = await page.locator('[data-act=use]').evaluateAll((buttons) => buttons.map((button) => {
     const box = (selector) => button.querySelector(selector).getBoundingClientRect();
     return { card: button.getBoundingClientRect(), title: box('.b-series'), structure: box('.b-structure'),
       profile: box('.mini'), metrics: box('.meta'), choose: box('.link'), text: button.innerText };
   }));
   assert.equal(cards.length, count);
-  const columns = Math.min(count, page.viewportSize().width === 900 ? 2 : 3);
   const first = cards[0];
   for (const [i, item] of cards.entries()) {
     assert.match(item.text, /\d+:\d\d .*\d+ TSS .*\d+\.\d\d IF/);
@@ -96,8 +96,11 @@ try {
     const s = helpers(page, server.base, theme);
     page.setDefaultTimeout(5000);
     await s.open('#/builder');
-    if (language === 'de' && theme === 'dark') await checkKeyboard(s);
     await s.click('[data-act=blank]');
+    await s.click('[data-type=steady]');
+    const watts = await page.locator('[data-field=p0w]').boundingBox();
+    const cadence = await page.locator('[data-field=cadence]').boundingBox();
+    aligned(watts.x + watts.width, cadence.x + cadence.width);
     await page.fill('[data-field=name]', 'Alpenüberquerung'.repeat(6));
     await s.click('.b-head [data-act=back]');
     await s.click('[data-act=create-workout]');
@@ -111,19 +114,26 @@ try {
       assert.equal(await page.inputValue('[name=durMin]'), '65');
       assert.equal(await page.locator('[data-act=use]').count(), 0, 'stale results after changing duration while loading');
     }
-    await s.click('[data-act=generate]');
-    await s.wait('[data-act=use]');
-    await checkCards(page, 3);
+    if (language === 'de' && theme === 'dark') {
+      await checkKeyboard(s);
+    } else {
+      await s.click('[data-act=generate]');
+      await s.wait('[data-act=use]');
+      await checkCards(page, 3);
+    }
     // Stress each line independently of the generator's naming vocabulary.
     await page.locator('.b-series').first().evaluate((el) => { el.textContent = 'The Long Climb Over the Mountain Pass'; });
     await page.locator('.b-structure').nth(1).evaluate((el) => { el.textContent = '3 sets: 6 × 30s at 120% with 30s recovery and 5 min between sets'; });
     await page.locator('.b-generator small').evaluate((el) => { el.textContent = Array(3).fill(el.textContent).join(' · '); });
     for (const expanded of [false, true]) {
       if (expanded) await s.click('.b-generator summary');
-      for (const [width, height] of [[900, 640], [1360, 880], [1920, 1080]]) {
+      for (const [width, height, advancedColumns, cardColumns] of [
+        [900, 640, 2, 2], [960, 640, 2, 3], [1360, 880, 4, 3],
+        [1400, 900, 4, 3], [1920, 1080, 4, 3], [2560, 1440, 4, 3],
+      ]) {
         await s.resize(width, height);
-        await checkLayout(page, expanded);
-        await checkCards(page, 3);
+        await checkLayout(page, expanded, advancedColumns);
+        await checkCards(page, 3, cardColumns);
       }
     }
     if (language === 'fr' && theme === 'light') {

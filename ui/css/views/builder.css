@@ -10,12 +10,6 @@
   & .back { border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit; }
 }
 .b-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.b-fields {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 16px;
-  & label { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
-  & input, & select { height: 38px; }
-  & small { font-size: var(--fs-xs); font-weight: 400; }
-}
 .b-start {
   max-width: 1060px; margin: 0 auto;
   & input, & button, & select, & summary { scroll-margin-block: calc(var(--topbar-h) + 10px) 10px; }
@@ -23,6 +17,11 @@
 .b-generator {
   padding: 24px; display: grid; gap: 20px;
   & [type="submit"] { justify-self: start; }
+  & .b-fields {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;
+    & label { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+    & small { font-size: var(--fs-xs); font-weight: 400; }
+  }
   & details .b-fields {
     margin: 14px 0; grid-template-columns: repeat(4, minmax(0, 1fr));
     & label { grid-row: span 3; }
@@ -103,6 +102,10 @@
 .b-swatches i { flex: 1; }
 .b-properties {
   display: grid; gap: 12px; padding: 16px; position: sticky; top: calc(var(--topbar-h) + 10px);
+  & .b-fields {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
+    & label { display: grid; gap: 5px; align-content: start; min-width: 0; }
+  }
   & .b-row label { display: flex; align-items: center; gap: 8px; }
   & .b-row input[type="number"] { width: 82px; }
   & .b-cue { align-items: end; }
