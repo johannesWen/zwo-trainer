@@ -540,6 +540,11 @@ async function checkSaving(browser, base, language) {
   await page.evaluate((path) => { window.__shots.error = 'Original workout kept at ' + path; }, recovery);
   await act('saveRide');
   await dialog.getByText(recovery, { exact: false }).waitFor();
+  assert.equal(await dialog.getByRole('heading').innerText(), {
+    en: 'Could not restore the original workout',
+    de: 'Das ursprüngliche Workout konnte nicht wiederhergestellt werden',
+    fr: 'Impossible de restaurer la séance d’origine',
+  }[language]);
   assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await dialog.getByRole('button', { name: 'OK' }).click();
   assert.equal(await name.inputValue(), title);

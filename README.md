@@ -171,7 +171,7 @@ Each rider has one local draft. Choose **Create workout → Resume editing** to 
 
 When saving a new workout or a copy with a title already in use, confirm the suggested number, such as **Golden Zone: Sweet Spot 3x10min (2)**, or cancel to choose another name. Workouts in plans always open as copies.
 
-If the workouts folder is missing, choose one when saving. If you cancel or the save fails, your draft stays available. For a hard-link error, choose a writable local folder with hard-link support under **Settings → App**, then resume the draft and retry.
+If the workouts folder is missing, choose one when saving. If you cancel or the save fails, your draft stays available. For a hard-link error, choose a writable local folder with hard-link support under **Settings → App**, then resume the draft and retry. If the editor can’t restore the original workout, save your edits as a copy and recover the original from the path shown in the dialog.
 
 **Save and ride** opens the ride screen with the exact workout you saved. Pedal or press Space to start. An ordinary ride does not advance a plan.
 

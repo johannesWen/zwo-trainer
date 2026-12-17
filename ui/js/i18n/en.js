@@ -27,7 +27,7 @@ export const en = {
   bConflict: 'Save a copy as “{name}” to keep both versions.',
   bHardLink: 'Choose a writable folder that supports hard links and try again.',
   bRetry: '{e} — Check free space and folder permissions, then try again.',
-  bRecovery: 'Could not restore the original workout',
+  bRestoreFailed: 'Could not restore the original workout',
   bRecoverAt: 'Save your edits as a copy. You can recover the original from {path}',
   bExists: 'Name already used. Save as a copy?',
   bSaveAs: 'Save a copy',

@@ -74,7 +74,7 @@ async function writeWorkout(root, document, source) {
     if (message.startsWith('Cannot create hard link.')) throw t('bHardLink');
     const recovery = 'Original workout kept at ';
     if (message.startsWith(recovery)) {
-      await choiceDialog(t('bRecovery'), t('bRecoverAt', { path: message.slice(recovery.length) }), [['ok', t('ok'), 'primary']]);
+      await choiceDialog(t('bRestoreFailed'), t('bRecoverAt', { path: message.slice(recovery.length) }), [['ok', t('ok'), 'primary']]);
       return;
     }
     throw t('bRetry', { e: message });
