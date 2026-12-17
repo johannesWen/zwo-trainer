@@ -15,9 +15,9 @@ async function checkChart(browser, base, theme, language, viewport) {
   const chart = page.locator('.b-chart');
   const details = page.locator('.b-overview summary');
   const extra = page.locator('.b-extra');
-  const bottom = async (item) => { const { y, height } = await item.boundingBox(); return y + height; };
-  assert.ok(await bottom(metrics) <= (await chart.boundingBox()).y);
-  assert.ok(await bottom(chart) <= (await details.boundingBox()).y, 'Details follows the chart');
+  const shape = (item) => item.evaluate((el) => el.getBoundingClientRect().toJSON());
+  assert.ok((await shape(metrics)).bottom <= (await shape(chart)).top);
+  assert.ok((await shape(chart)).bottom <= (await shape(details)).top, 'Details follows the chart');
   assert.equal(await details.innerText(), language === 'fr' ? 'Détails' : 'Details');
   assert.equal(await extra.isVisible(), false);
   await details.press('Enter');
@@ -31,7 +31,6 @@ async function checkChart(browser, base, theme, language, viewport) {
   const bars = chart.locator('.seg');
   const original = chart.locator('.b-original');
   const tip = chart.getByRole('tooltip');
-  const shape = (item) => item.evaluate((el) => el.getBoundingClientRect().toJSON());
   async function grab(index, fraction = .25) {
     const bar = bars.nth(index);
     await chart.scrollIntoViewIfNeeded();
@@ -45,10 +44,14 @@ async function checkChart(browser, base, theme, language, viewport) {
     assert.equal(await tip.count(), 0);
     assert.equal(await original.count(), 0);
   }
-  const steady = await grab(0);
+  const steady = await grab(0, .49);
   await steady.move(0, steady.box.height * .13);
   assert.equal(await field('p0').inputValue(), '85');
   assert.ok(await tip.isVisible());
+  const middle = steady.box.x + steady.box.width / 2;
+  assert.ok((await shape(tip)).left > middle);
+  await steady.move(steady.box.width * .02, steady.box.height * .13);
+  assert.ok((await shape(tip)).right < middle, 'tooltip crosses sides even within the same snap');
   const [before, now] = { en: ['Original', 'Current'], de: ['Ursprünglich', 'Aktuell'], fr: ['Initial', 'Actuel'] }[language];
   assert.match(await tip.innerText(), new RegExp(before + '.*5:00.*75\\s*%.*150 W.*' + now + '.*5:00.*85\\s*%.*170 W', 's'));
   assert.deepEqual(await shape(original), steady.box);
@@ -76,7 +79,51 @@ async function checkChart(browser, base, theme, language, viewport) {
   await page.keyboard.press('Control+Shift+z');
   assert.equal(await field('p0').inputValue(), '95');
 
+  // Even a single bar at the chart maximum must show the change on a common scale.
+  await field('p0').fill('130');
+  for (const axis of ['height', 'width']) {
+    const bar = await grab(0);
+    const move = (n) => axis === 'height' ? bar.move(0, n * bar.box.height * 5 / 130) : bar.move(n * bar.box.width / 10, 0);
+    await move(-2);
+    assert.deepEqual(await shape(original), bar.box);
+    assert.ok((await shape(bars.first()))[axis] < bar.box[axis]);
+    await move(axis === 'height' ? 3 : 1);
+    const reference = await shape(original);
+    const ratio = axis === 'height' ? 145 / 130 : 330 / 300;
+    assert.ok(Math.abs((await shape(bars.first()))[axis] - reference[axis] * ratio) < 1, axis);
+    await move(axis === 'height' ? 4 : 2);
+    assert.deepEqual(await shape(original), reference);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  }
+  await field('p0').fill('85.123456');
+  const precise = await grab(0);
+  await precise.move(0, precise.box.height * 10 / 85);
+  await page.mouse.up();
+  assert.equal(await field('p0').inputValue(), '95.123456');
+  await field('p0').fill('95');
+
+  const pending = await grab(0);
+  await pending.move(-pending.box.width / 5, 0);
+  // Minutes normally follows Details in the tab order.
+  await details.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.reload();
+  await s.click('[data-act=resume]');
+  assert.equal(await field('min').inputValue(), '5', 'competing input cannot save a drag preview');
+
   await s.click('[data-type=ramp]');
+  await field('sec').fill('5');
+  await field('min').fill('0');
+  await details.press('Enter');
+  // The five-second ramp adds three seconds in Z3 and two to the steady five minutes in Z4.
+  assert.match(await extra.locator('.zones-legend').innerText(), /Z3.*0:03.*Z4.*5:02/s);
+  await details.press('Enter');
+  await field('min').fill('5');
+  await field('sec').fill('0');
   const [start, end] = { en: ['Start', 'End'], de: ['Start', 'Ende'], fr: ['Début', 'Fin'] }[language];
   const left = await grab(1);
   await left.move(0, -left.box.height * .15);
@@ -119,8 +166,8 @@ async function checkChart(browser, base, theme, language, viewport) {
   const effort = await grab(5);
   await effort.move(effort.box.width * .19, 0);
   assert.match(await tip.innerText(), /3:00.*115\s*%.*230 W.*3:30/s);
-  assert.deepEqual(await shape(original), effort.box);
-  for (const index of [3, 5, 7]) assert.ok((await shape(bars.nth(index))).width > effort.box.width);
+  const effortWidth = (await shape(original)).width;
+  for (const index of [3, 5, 7]) assert.ok(Math.abs((await shape(bars.nth(index))).width - effortWidth * 210 / 180) < 1);
   await page.mouse.up();
   await checkClean();
   assert.equal(await field('sec').inputValue(), '30');

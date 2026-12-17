@@ -1,5 +1,5 @@
 // Editor controls, chart and undo history live only as long as this view.
-// Cycles with app/actions/library run only after boot.
+// Cycles with app/actions run only after boot.
 import { $, $$, bounds, ftp, toast, modal, rovingKey } from '../core.js';
 import { bindActions } from '../actions.js';
 import { t, pct } from '../i18n/index.js';
@@ -7,7 +7,7 @@ import { html, mount, tHtml, tText } from '../html.js';
 import { Diagram, fmtTime, zoneColor } from '../render.js';
 import { IC } from '../components/icons.js';
 import { segCtl, selectSeg } from '../components/buttons.js';
-import { zoneBreakdown } from '../views/library.js';
+import { zoneBreakdown } from '../views/parts.js';
 import { blockTime, expand, isRamp, MAX_STEP_SECS, MAX_WORKOUT_SECS, newBlock, single, stats, types, validCue } from './model.js';
 
 const kind = (s) => t(types[s.type]);
@@ -221,12 +221,20 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     if (w.segments.length > 100) notes.push(t('bFit'));
     if (w.segments.some((s) => s.p0 == null)) notes.push(t('bFree'));
     q('.b-notes').textContent = notes.join(' · ');
-    chart = new Diagram(plot, w, { bounds: bounds(), ftp: ftp() });
+    const axes = drag?.axes;
+    if (axes) {
+      // Keep both shapes on fixed axes until the preview needs more room.
+      if (w.duration > axes.duration) axes.duration = w.duration * 1.25;
+      const target = step()[drag.power];
+      if (target > axes.maxP) axes.maxP = target * 1.25;
+    }
+    chart = new Diagram(plot, w, { bounds: bounds(), ftp: ftp(), axes });
     chart.segEls.forEach((g, k) => {
       const s = w.segments[k];
       g.classList.toggle('current', s.i === i && s.j === j);
     });
     if (drag?.key) {
+      drag.original.setAttribute('d', chart.segmentPath(drag.s));
       chart.svg.append(drag.original);
       const { power } = drag;
       const values = (s) => html`<strong>${fmtTime(s.duration)}</strong>
@@ -481,6 +489,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   };
 
   const plot = q('.b-chart');
+  const controls = $$('.b-head, .b-messages, .b-add, .b-grid', host);
   plot.onpointerdown = (e) => {
     const g = e.target.closest('.seg');
     if (!g || drag || moving || e.button !== 0) return;
@@ -490,13 +499,15 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     const spare = Math.floor((MAX_WORKOUT_SECS - chart.w.duration) / doc.blocks[s.i].repeat);
     const original = g.querySelector('path').cloneNode();
     original.classList.add('b-original');
-    drag = { id: e.pointerId, before: { doc, i, j }, s, original, side: e.clientX < rect.left + rect.width / 2 ? 'right' : 'left',
+    drag = { id: e.pointerId, before: { doc, i, j }, s, original, middle: rect.left + rect.width / 2,
+      axes: { duration: chart.w.duration, maxP: chart.maxP },
       x: e.clientX, y: e.clientY, dx: chart.w.duration / rect.width,
       maxDuration: Math.min(MAX_STEP_SECS, s.duration + spare),
       dy: chart.maxP / (rect.height * (1 - chart.top / chart.H)),
       power: isRamp(s) && e.clientX > bar.left + bar.width / 2 ? 'p1' : 'p0' };
     i = s.i; j = s.j;
     plot.setPointerCapture(e.pointerId);
+    for (const el of controls) el.inert = true;
     draw();
   };
   plot.onpointermove = (e) => {
@@ -512,7 +523,9 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     const value = key === 'duration'
       ? snap(s.duration, horizontal * dx, e.shiftKey ? 5 : 30, 1, drag.maxDuration)
       : snap(s[key], vertical * dy, e.shiftKey ? .01 : .05, 0, 5);
-    if (drag.last === value) return;
+    const side = e.clientX < drag.middle ? 'right' : 'left';
+    if (drag.last === value && drag.side === side) return;
+    drag.side = side;
     // The draft and history keep the original document until release.
     if (drag.last === undefined) doc = structuredClone(doc);
     drag.last = value;
@@ -522,11 +535,12 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   };
   function snap(start, delta, unit, lo, hi) {
     const n = Math.round(delta / unit);
-    return n ? Math.max(lo, Math.min(hi, round(start + n * unit))) : start;
+    return Math.max(lo, Math.min(hi, start + n * unit));
   }
   function finishDrag(commit) {
     const { before, s, key } = drag;
     drag = null;
+    for (const el of controls) el.inert = false;
     if (!commit) {
       ({ doc, i, j } = before);
       draw();
