@@ -8,7 +8,7 @@ import { Diagram, fmtTime, zoneColor } from '../render.js';
 import { IC } from '../components/icons.js';
 import { segCtl, selectSeg } from '../components/buttons.js';
 import { zoneBreakdown } from '../views/library.js';
-import { blockTime, expand, isRamp, newBlock, single, stats, types, validCue } from './model.js';
+import { blockTime, expand, isRamp, MAX_STEP_SECS, MAX_WORKOUT_SECS, newBlock, single, stats, types, validCue } from './model.js';
 
 const kind = (s) => t(types[s.type]);
 const round = (n) => Math.round(n * 1e6) / 1e6;
@@ -109,8 +109,8 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   </fieldset>
   <div class="card b-overview">
     <div class="b-metrics"></div>
-    <details><summary>${tHtml('details')}</summary><div class="b-extra"></div></details>
     <div class="b-chart"></div>
+    <details><summary>${tHtml('details')}</summary><div class="b-extra"></div></details>
     <div class="b-messages">
       <div class="b-row b-selected"></div>
       <div class="b-cues" aria-live="polite"></div>
@@ -211,7 +211,8 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       ${doc.generator && html`<small>/ ${doc.generator.durMin} min</small>`}</div>
       <div><strong>${m.tss}</strong> TSS</div><div><strong>${m.intensity.toFixed(2)}</strong> IF</div>
       <div>${IC.bolt} <strong>${m.avg}</strong> Ø W</div>`);
-    mount(q('.b-extra'), html`<span class="meta">NP ${m.np} W · Max ${m.peak} W · ${m.kj} kJ</span>${zoneBreakdown(w)}`);
+    mount(q('.b-extra'), html`<span class="meta">${tHtml('bNP')} ${m.np} W · ${tHtml('bPeak')} ${m.peak} W · ${tHtml('stEnergy')} ${m.kj} kJ</span>
+      ${zoneBreakdown(w, { showTime: true })}`);
     const notes = [];
     if (!valid) notes.push(t('bInvalid'));
     if (w.segments[0].type !== 'warmup') notes.push(t('bNoWarm'));
@@ -225,6 +226,20 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       const s = w.segments[k];
       g.classList.toggle('current', s.i === i && s.j === j);
     });
+    if (drag?.key) {
+      chart.svg.append(drag.original);
+      const { power } = drag;
+      const values = (s) => html`<strong>${fmtTime(s.duration)}</strong>
+        <div>${s.p0 == null ? kind(s) : html`${isRamp(s) && tHtml(power === 'p1' ? 'bEnd' : 'bStart')}
+          ${powerText(s[power])} FTP · ${powerText(s[power], true)}`}</div>`;
+      const tip = document.createElement('div');
+      tip.className = 'b-comparison';
+      tip.setAttribute('role', 'tooltip');
+      tip.style[drag.side] = '0';
+      mount(tip, html`<span>${tHtml('bOriginal')}</span>${values(drag.s)}
+        <span>${tHtml('bCurrent')}</span>${values(step())}`);
+      plot.append(tip);
+    }
   }
 
   function tools() {
@@ -260,8 +275,8 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     const error = q('.b-cues .b-cue-error:not(:empty)');
     if (error) list.scrollTop = error.offsetTop + error.offsetHeight - list.clientHeight;
   }
-  function checkpoint() {
-    undo.push(snapshot());
+  function checkpoint(before = snapshot()) {
+    undo.push(before);
     if (undo.length > 60) undo.shift();
     redo.length = 0;
   }
@@ -384,7 +399,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   const list = q('.b-rows');
   list.onpointerdown = (e) => {
     const item = e.target.closest('.b-block');
-    if (!item || moving || e.button !== 0 || e.target.matches('input')) return;
+    if (!item || moving || drag || e.button !== 0 || e.target.matches('input')) return;
     e.target.setPointerCapture(e.pointerId);
     moving = { item, id: e.pointerId, startX: e.clientX, startY: e.clientY };
   };
@@ -468,40 +483,68 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   const plot = q('.b-chart');
   plot.onpointerdown = (e) => {
     const g = e.target.closest('.seg');
-    if (!g || e.button !== 0) return;
+    if (!g || drag || moving || e.button !== 0) return;
     const s = chart.w.segments[+g.dataset.i];
-    i = s.i; j = s.j;
     const rect = chart.svg.getBoundingClientRect();
-    drag = { s, x: e.clientX, y: e.clientY, dx: chart.w.duration / rect.width,
-      dy: chart.maxP / (rect.height * (1 - chart.top / chart.H)), end: e.clientX > g.getBoundingClientRect().left + g.getBoundingClientRect().width / 2 };
+    const bar = g.getBoundingClientRect();
+    const spare = Math.floor((MAX_WORKOUT_SECS - chart.w.duration) / doc.blocks[s.i].repeat);
+    const original = g.querySelector('path').cloneNode();
+    original.classList.add('b-original');
+    drag = { id: e.pointerId, before: { doc, i, j }, s, original, side: e.clientX < rect.left + rect.width / 2 ? 'right' : 'left',
+      x: e.clientX, y: e.clientY, dx: chart.w.duration / rect.width,
+      maxDuration: Math.min(MAX_STEP_SECS, s.duration + spare),
+      dy: chart.maxP / (rect.height * (1 - chart.top / chart.H)),
+      power: isRamp(s) && e.clientX > bar.left + bar.width / 2 ? 'p1' : 'p0' };
+    i = s.i; j = s.j;
     plot.setPointerCapture(e.pointerId);
     draw();
   };
   plot.onpointermove = (e) => {
-    if (!drag) return;
-    const { x, y, dx, dy, end, s } = drag;
+    if (drag?.id !== e.pointerId) return;
+    const { x, y, dx, dy, power, s } = drag;
     const horizontal = e.clientX - x, vertical = y - e.clientY;
-    if (!drag.axis) {
+    if (!drag.key) {
       if (Math.max(Math.abs(horizontal), Math.abs(vertical)) < 4) return;
-      drag.axis = Math.abs(horizontal) > Math.abs(vertical) || s.p0 == null ? 'duration' : 'power';
-      checkpoint();
+      drag.key = Math.abs(horizontal) > Math.abs(vertical) ? 'duration' : power;
     }
-    const snap = (v, unit, lo, hi) => Math.max(lo, Math.min(hi, round(Math.round(v / unit) * unit)));
-    if (drag.axis === 'duration') step().duration = snap(s.duration + horizontal * dx, e.shiftKey ? 5 : 30, 1, 86400);
-    else {
-      const k = end && isRamp(s) ? 'p1' : 'p0';
-      step()[k] = snap(s[k] + vertical * dy, e.shiftKey ? .01 : .05, 0, 5);
-      if (!isRamp(s)) step().p1 = step().p0;
-    }
+    const { key } = drag;
+    if (s[key] == null) return;
+    const value = key === 'duration'
+      ? snap(s.duration, horizontal * dx, e.shiftKey ? 5 : 30, 1, drag.maxDuration)
+      : snap(s[key], vertical * dy, e.shiftKey ? .01 : .05, 0, 5);
+    if (drag.last === value) return;
+    // The draft and history keep the original document until release.
+    if (drag.last === undefined) doc = structuredClone(doc);
+    drag.last = value;
+    step()[key] = value;
+    if (key === 'p0' && !isRamp(s)) step().p1 = value;
     draw();
   };
-  plot.onlostpointercapture = () => {
-    if (drag?.axis) persist(doc);
+  function snap(start, delta, unit, lo, hi) {
+    const n = Math.round(delta / unit);
+    return n ? Math.max(lo, Math.min(hi, round(start + n * unit))) : start;
+  }
+  function finishDrag(commit) {
+    const { before, s, key } = drag;
     drag = null;
+    if (!commit) {
+      ({ doc, i, j } = before);
+      draw();
+    } else if (key && s[key] !== step()[key]) {
+      checkpoint(before);
+      changed();
+    } else if (key) draw();
+  }
+  plot.onpointerup = plot.onpointercancel = plot.onlostpointercapture = (e) => {
+    if (drag?.id === e.pointerId) finishDrag(e.type === 'pointerup');
   };
 
   const shortcut = (e) => {
     if (modal.open || busy || !host.isConnected || $('#popover')) return;
+    if (drag) {
+      if (e.key === 'Escape') finishDrag(false);
+      return;
+    }
     if (moving) {
       if (e.key === 'Escape') {
         // Before the drag threshold, the pressed button still owns the pending click.

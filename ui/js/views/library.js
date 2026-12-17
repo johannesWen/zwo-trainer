@@ -216,7 +216,7 @@ async function openPreview(file) {
 }
 
 /** Seconds per zone of a workout, for the zone bar and legend in the preview. */
-function zoneBreakdown(workout) {
+function zoneBreakdown(workout, { showTime = false } = {}) {
   const secs = [0, 0, 0, 0, 0];
   let free = 0;
   for (const s of workout.segments) {
@@ -226,5 +226,7 @@ function zoneBreakdown(workout) {
   }
   const total = workout.duration || 1;
   return html`<div class="zones-bar">${ZONES.map((z, i) => secs[i] > 0 && html`<i style="flex:${secs[i]};background:${z.color}" title="${z.short} ${z.name}: ${fmtTime(secs[i])}"></i>`)}${free > 0 && html`<i style="flex:${free};background:${FREE_COLOR}" title="${tText('freeRide')} ${fmtTime(free)}"></i>`}</div>
-  <div class="zones-legend">${ZONES.map((z, i) => html`<span><i style="background:${z.color}"></i>${z.short} ${z.name} <b>${pct(Math.round((secs[i] / total) * 100))}</b></span>`)}</div>`;
+  <div class="zones-legend">${ZONES.map((z, i) => html`<span><i style="background:${z.color}"></i>${z.short} ${z.name}
+    ${showTime && fmtTime(secs[i])} <b>${pct(Math.round((secs[i] / total) * 100))}</b></span>`)}
+    ${showTime && free > 0 && html`<span><i style="background:${FREE_COLOR}"></i>${tHtml('freeRide')} ${fmtTime(free)}</span>`}</div>`;
 }
