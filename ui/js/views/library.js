@@ -25,12 +25,17 @@ import { bindActions, moreMenu, markEntry, toggleFav } from '../actions.js';
 import { isPlan, showWeekDay, descriptionBlock, favs, starBtn, workoutRow, segmentText, zoneBreakdown } from './parts.js';
 import { startRide } from '../ride/ride.js';
 
-export { wf, renderWorkouts, openPreview };
+export { wf, selectCustomWorkouts, renderWorkouts, openPreview };
 
 // ------------------------------------------------------------------ workouts mode
-export const CUSTOM_WORKOUTS = '@custom/'; // A scanned folder id never ends in a slash.
-const wf = { folder: '', q: '', dur: 'all', sort: 'name', limit: 80, zones: new Set(), collapsed: new Set() };
+const CUSTOM_WORKOUTS = '@custom/'; // A scanned folder id never ends in a slash.
+const defaultFilters = () => ({ q: '', dur: 'all', sort: 'name', limit: 80, zones: new Set() });
+const wf = { folder: '', ...defaultFilters(), collapsed: new Set() };
 const DUR_FILTERS = [['all', 'anyLength'], ['30', '≤ 30 min'], ['60', '30–60 min'], ['90', '60–90 min'], ['90+', '> 90 min']];
+
+function selectCustomWorkouts() {
+  Object.assign(wf, { folder: CUSTOM_WORKOUTS }, defaultFilters());
+}
 
 /** Workouts mode list after folder, search, duration, zone filters and sort. */
 function filteredWorkouts(custom) {
@@ -69,7 +74,9 @@ function renderWorkouts() {
   const folders = library.plans;
   const all = allWorkouts();
   const custom = all.filter((w) => w.built);
-  if (wf.folder === CUSTOM_WORKOUTS && !custom.length) wf.folder = '';
+  const filters = ['', '@fav', '@recent', '@singles'];
+  if (custom.length) filters.push(CUSTOM_WORKOUTS);
+  if (!filters.includes(wf.folder) && !planById(wf.folder)) wf.folder = '';
   // Only fold a physical collection into the filter when they contain exactly the same files.
   const customFolder = custom.length && folders.find((p) => !isPlan(p) && p.count === custom.length && p.workouts.every((w) => w.built));
   if (customFolder && wf.folder === customFolder.id) wf.folder = CUSTOM_WORKOUTS;

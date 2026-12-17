@@ -117,10 +117,10 @@ npx -y -p playwright node scripts/shots/compact-fit.mjs   # compact view: nothin
 node --test scripts/zone-bands.test.mjs                # zoneBands: one fill per zone a segment passes through
 node --test scripts/builder.test.mjs                   # generator, grouping, metrics and import
 npx -y -p playwright node scripts/shots/builder.mjs     # sidebar keyboard controls and filters, builder through save, reopen and simulated ride
-npx -y -p playwright node scripts/shots/builder-library.mjs  # Custom Workouts, mixed folders, plans, filters and removal
 npx -y -p playwright node scripts/shots/builder-chart.mjs  # chart preview, snapping, cancellation, draft, history and Details in both themes and all languages
 npx -y -p playwright node scripts/shots/builder-reorder.mjs  # block preview, scrolling, cancellation, draft, history and keyboard focus in both themes
 npx -y -p playwright node scripts/shots/builder-layout.mjs  # Create workout layout, keyboard focus and stale results across sizes, languages and themes
+npx -y -p playwright node scripts/shots/builder-library.mjs  # Custom Workouts, mixed folders, plans, filters and removal
 node --test scripts/battery.test.mjs                   # battery state, lowest level, badge
 node --test scripts/avatar.test.mjs                    # avatar initials ink (black / white) per fill colour
 node --test scripts/html.test.mjs                      # html`` escaping, raw/Safe nesting, tHtml, mount
