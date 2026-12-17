@@ -56,8 +56,10 @@ function generator() {
 function proposal({ name, w }, i) {
   const m = stats(w, ftp());
   const profile = w.segments.map((s) => [s.duration, s.p0, s.p1]);
+  const split = name.indexOf(': ');
   return html`<button class="card b-option" data-act="use" data-i="${i}">
-    <span class="eyebrow">${tHtml('bOption', { n: i + 1 })}</span><h2>${name}</h2>
+    <span class="eyebrow">${tHtml('bOption', { n: i + 1 })}</span>
+    <h2><span class="b-series">${name.slice(0, split)}</span><span class="sr-only">: </span><span class="b-structure">${name.slice(split + 2)}</span></h2>
     ${raw(miniProfile(profile, bounds(), { width: 360, height: 78 }))}
     <span class="meta">${fmtTime(w.duration)} · ${m.tss} TSS · ${m.intensity.toFixed(2)} IF</span>
     <span class="link">${tHtml('bChoose')} →</span></button>`;
@@ -155,13 +157,16 @@ export function renderBuilder(host, file) {
       <div class="section-head"><h1>${tHtml('bCreate')}</h1>
         <div class="b-row"><button class="btn ghost" data-act="template" ${!allWorkouts().length && 'disabled'}>${tHtml('bTemplate')}</button>
         <button class="btn" data-act="blank">+ ${tHtml('bBlank')}</button></div></div>
-      ${draft && html`<div class="b-row b-draft"><strong>${tHtml('bDraft')}</strong> ${draft.document.name}
-      <span class="grow"></span><button class="btn sm" data-act="resume">${tHtml('bResume')}</button></div>`}
+      ${draft && html`<div class="b-row b-draft"><strong>${tHtml('bDraft')}</strong>
+        <span class="grow">${draft.document.name}</span><button class="btn sm" data-act="resume">${tHtml('bResume')}</button></div>`}
       <section id="b-main">${generator()}</section></div>`);
     const form = $('form', host);
+    const button = $('button[type=submit]', form);
+    let changed;
     const update = () => {
+      changed = true;
       $('.b-results', host).replaceChildren();
-      $('button[type=submit]', form).textContent = t('bSuggest');
+      button.textContent = t('bSuggest');
       $('fieldset', form).hidden = form.elements.category.value !== 'auto';
     };
     form.oninput = update;
@@ -169,24 +174,25 @@ export function renderBuilder(host, file) {
     update();
     form.onsubmit = async (e) => {
       e.preventDefault();
+      if (button.hasAttribute('aria-disabled')) return;
       const f = new FormData(form);
       const prefs = { category: f.get('category'), durMin: +f.get('durMin'), intensity: +f.get('intensity'),
         years: f.get('years'), riderType: f.get('riderType'), goal: f.get('goal'), cadence: f.has('cadence'),
         weaknesses: f.getAll('weaknesses'), hours: +f.get('hours') };
       state.settings.builder = prefs;
       api.saveState();
-      const button = $('button[type=submit]', form);
-      button.disabled = true;
+      changed = false;
+      button.setAttribute('aria-disabled', 'true');
       try {
         data ??= await fetch(new URL('../builder/engine/data.json', import.meta.url)).then((r) => r.json());
-        if (!form.isConnected || !active()) return;
+        if (changed || !form.isConnected || !active()) return;
         const seed = Math.floor(Math.random() * 2 ** 32);
         const { category, durMin, intensity, cadence } = prefs;
         recipe = { category, durMin, intensity, cadence, seed };
         results = variants(buildSingle({ ...prefs, seed, ftp: ftp(), weight: weight(), years: ['new','one','two','many'].indexOf(prefs.years) }, data));
         mount($('.b-results', host), results.length ? results.map(proposal) : t('bInvalid'));
         button.textContent = t('bAgain');
-      } catch (e) { toast(String(e)); } finally { button.disabled = false; }
+      } catch (e) { toast(String(e)); } finally { button.removeAttribute('aria-disabled'); }
     };
     bindActions(host, {
       back, blank: () => begin({ name: t('bNew'), blocks: [] }),
