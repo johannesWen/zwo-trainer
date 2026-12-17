@@ -17,7 +17,6 @@ async function checkKeyboard(s) {
     const ring = el.matches(':focus-visible') && (style.outlineStyle !== 'none' || style.boxShadow !== 'none');
     return { control: el.dataset.act || el.name || el.tagName, visible, ring };
   });
-  await s.resize(900, 640);
   await s.click('.b-generator summary');
   const advanced = ['goal', 'riderType', 'years', 'hours', ...Array(5).fill('weaknesses'), 'cadence', 'generate'];
   const tab = async (control, key = 'Tab') => {
@@ -125,12 +124,11 @@ try {
       assert.equal(await page.inputValue('[name=durMin]'), '65');
       assert.equal(await page.locator('[data-act=use]').count(), 0, 'stale results after changing duration while loading');
     }
-    if (language === 'de' && theme === 'dark') {
+    for (const [width, height] of [[900, 640], [1360, 880], [1920, 1080]]) {
+      await s.resize(width, height);
       await checkKeyboard(s);
-    } else {
-      await showSuggestions(s);
-      await checkCards(page, 3);
     }
+    await checkCards(page, 3);
     // Stress each line independently of the generator's naming vocabulary.
     await page.locator('.b-series').first().evaluate((el) => { el.textContent = 'The Long Climb Over the Mountain Pass'; });
     await page.locator('.b-structure').nth(1).evaluate((el) => { el.textContent = '3 sets: 6 × 30s at 120% with 30s recovery and 5 min between sets'; });
@@ -168,6 +166,7 @@ try {
       await checkCards(page, count);
     }
     assert.deepEqual(errors, []);
+    assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
     await context.close();
     console.log(language, theme, 'ok');
   }

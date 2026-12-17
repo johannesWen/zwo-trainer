@@ -639,6 +639,11 @@ try {
     });
     const s = helpers(page, server.base, theme);
     let dataRequests = 0;
+    await context.route((url) => !url.href.startsWith(server.base), (route) => {
+      errors.push('External request: ' + route.request().url());
+      return route.abort();
+    });
+    const checkMock = async () => assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
     page.on('request', (req) => { if (req.url().endsWith('/engine/data.json')) dataRequests++; });
     page.setDefaultTimeout(5000);
     const act = (a) => s.click('[data-act="' + a + '"]');
@@ -763,6 +768,7 @@ try {
     await act('blank');
     assert.match(await page.getByRole('dialog').innerText(), replace);
     await s.key('Escape');
+    await checkMock();
     // On restart the first read fails, then storage recovers before the rider starts a new workout.
     await s.open();
     await page.evaluate(() => {
@@ -776,6 +782,7 @@ try {
     await act('blank');
     assert.match(await page.getByRole('dialog').innerText(), unreadable);
     await s.key('Escape');
+    await checkMock();
     await page.reload();
     await act('resume');
     assert.equal(await field('name').inputValue(), name);
@@ -801,6 +808,7 @@ try {
     assert.ok(await side.getByRole('button', { name: group, expanded: true }).isVisible());
     assert.ok(await side.getByRole('button', { name: entry + ' 1', exact: true }).isVisible());
     assert.ok(await page.getByRole('heading', { name: entry, exact: true }).isVisible());
+    assert.ok(await page.getByText(name, { exact: true }).isVisible());
     await checkWidth();
     await s.click('.wrow[data-file^="My Workouts/"] .more');
     await act('build');
@@ -811,9 +819,13 @@ try {
     await page.waitForSelector('#btn-play');
     await s.click('#btn-play');
     await s.tick(1200);
-    assert.ok(await page.evaluate(() => window.__shots.calls.includes('trainer_set_power')));
+    await s.key('ArrowRight'); // Skip the warm-up to the edited interval.
+    assert.equal(await page.locator('#s-tw').innerText(), '265 W');
+    assert.equal(await page.evaluate(() => window.__shots.ride.target), 265);
+    await s.tick(10_000);
+    assert.ok(await page.getByText('A -- B <&>', { exact: true }).isVisible());
     assert.deepEqual(errors, []);
-    assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
+    await checkMock();
     await context.close();
     console.log(language, theme, 'ok');
   }
