@@ -330,7 +330,7 @@ pub fn load(root: &Path, rel: &str) -> Result<LoadedWorkout, String> {
     let abs = inside_root(root, rel)?;
     let xml = read_workout(&abs).map_err(|e| format!("{rel}: {e}"))?;
     let (week, day, title) = parse_file_name(rel);
-    Ok(LoadedWorkout { editor: builder::editor(rel, &xml), file: rel.to_string(), week, day, title, workout: zwo::parse(&xml)? })
+    Ok(LoadedWorkout { editor: builder::editor(root, rel, &xml), file: rel.to_string(), week, day, title, workout: zwo::parse(&xml)? })
 }
 
 #[cfg(test)]
