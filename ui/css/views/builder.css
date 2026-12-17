@@ -10,6 +10,10 @@
   & .back { border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit; }
 }
 .b-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.b-properties .b-fields {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
+  & label { display: grid; gap: 6px; align-content: start; min-width: 0; }
+}
 .b-start {
   max-width: 1060px; margin: 0 auto;
   & input, & button, & select, & summary { scroll-margin-block: calc(var(--topbar-h) + 10px) 10px; }
@@ -102,10 +106,6 @@
 .b-swatches i { flex: 1; }
 .b-properties {
   display: grid; gap: 12px; padding: 16px; position: sticky; top: calc(var(--topbar-h) + 10px);
-  & .b-fields {
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
-    & label { display: grid; gap: 6px; align-content: start; min-width: 0; }
-  }
   & .b-row label { display: flex; align-items: center; gap: 8px; }
   & .b-row input[type="number"] { width: 82px; }
   & .b-cue { align-items: end; }

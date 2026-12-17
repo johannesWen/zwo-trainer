@@ -103,9 +103,9 @@ try {
     await s.open('#/builder');
     await s.click('[data-act=blank]');
     await s.click('[data-type=steady]');
-    const watts = await page.locator('[data-field=p0w]').boundingBox();
+    const power = await page.locator('.b-fields:has([data-field=p0]) label').last().boundingBox();
     const cadence = await page.locator('[data-field=cadence]').boundingBox();
-    aligned(watts.x + watts.width, cadence.x + cadence.width);
+    aligned(power.x + power.width, cadence.x + cadence.width);
     await page.fill('[data-field=name]', 'Alpenüberquerung'.repeat(6));
     await s.click('.b-head [data-act=back]');
     await s.click('[data-act=create-workout]');
