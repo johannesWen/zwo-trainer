@@ -105,7 +105,7 @@ export function renderBuilder(host, file) {
   }
 
   async function begin(document, source = null, resume = false) {
-    if (source && isPlan(planById('My Workouts'))) source = null;
+    if (resume && source && isPlan(planById('My Workouts'))) source = null;
     if (!active()) return;
     if (!resume && draft && !await confirmDialog(t('bReplace'), draft.document.name, t('bReplaceOk'), true)) return;
     if (!active()) return;
@@ -145,8 +145,9 @@ export function renderBuilder(host, file) {
             doc.name = name;
           }
           saved = await writeWorkout(target, doc, null);
+          if (!saved) return;
         }
-        if (!saved || !active()) return;
+        if (!active()) return;
         store(null);
         Object.assign(wf, { folder: 'My Workouts', q: '', dur: 'all', zones: new Set(), sort: 'name', limit: 80 });
         if (mode() !== 'workouts') {
