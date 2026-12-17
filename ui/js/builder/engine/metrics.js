@@ -4,48 +4,42 @@ export const FREERIDE_ASSUMED_POWER = 0.6;
 /** Power assumed for MaxEffort blocks (all-out, no target) when estimating load. */
 export const MAX_EFFORT_ASSUMED_POWER = { sprint: 2.0, long: 1.5 };
 
-/** Flatten blocks into simple segments {dur, p0, p1, cad, free}. Intervals are expanded. */
+/** Flatten blocks into power segments {dur, p0, p1}. Intervals are expanded. */
 export function toSegments(blocks) {
   const segs = [];
   for (const b of blocks) {
     if (b.kind === 'intervals') {
       for (let i = 0; i < b.repeat; i++) {
-        segs.push({ dur: b.onDur, p0: b.onP, p1: b.onP, cad: b.cad, free: false });
-        segs.push({ dur: b.offDur, p0: b.offP, p1: b.offP, cad: b.cadRest ?? null, free: false });
+        segs.push({ dur: b.onDur, p0: b.onP, p1: b.onP });
+        segs.push({ dur: b.offDur, p0: b.offP, p1: b.offP });
       }
     } else if (b.kind === 'steady') {
-      segs.push({ dur: b.dur, p0: b.p, p1: b.p, cad: b.cad, free: false });
+      segs.push({ dur: b.dur, p0: b.p, p1: b.p });
     } else if (b.kind === 'free' && b.maxEffort) {
       // all-out effort without a target: counted as work at an assumed power (sprint-length
       // efforts ~200 % FTP, longer ones ~150 %) so load and classification see it
       const p = b.dur <= 30 ? MAX_EFFORT_ASSUMED_POWER.sprint : MAX_EFFORT_ASSUMED_POWER.long;
-      segs.push({ dur: b.dur, p0: p, p1: p, cad: null, free: false, maxEffort: true });
+      segs.push({ dur: b.dur, p0: p, p1: p });
     } else if (b.kind === 'free') {
-      segs.push({ dur: b.dur, p0: FREERIDE_ASSUMED_POWER, p1: FREERIDE_ASSUMED_POWER, cad: null, free: true });
+      segs.push({ dur: b.dur, p0: FREERIDE_ASSUMED_POWER, p1: FREERIDE_ASSUMED_POWER });
     } else {
-      segs.push({ dur: b.dur, p0: b.p0, p1: b.p1, cad: b.cad, free: false, wc: b.kind !== 'ramp' });
+      segs.push({ dur: b.dur, p0: b.p0, p1: b.p1 });
     }
   }
   return segs.filter((s) => s.dur > 0);
 }
 
-/** 1-second power samples (fraction of FTP), plus parallel cadence & freeride flags. */
+/** 1-second power samples (fraction of FTP). */
 export function toTimeline(segs) {
   const power = [];
-  const cad = [];
-  const free = [];
-  const wc = [];
   for (const s of segs) {
     const n = Math.round(s.dur);
     for (let i = 0; i < n; i++) {
       const fraction = n > 1 ? i / (n - 1) : 0;
       power.push(s.p0 + (s.p1 - s.p0) * fraction);
-      cad.push(s.cad);
-      free.push(s.free);
-      wc.push(!!s.wc);
     }
   }
-  return { power, cad, free, wc };
+  return power;
 }
 
 /** Normalized power (fraction of FTP) using a 30 s rolling average. */
