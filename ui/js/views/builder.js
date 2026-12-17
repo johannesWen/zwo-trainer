@@ -1,5 +1,5 @@
 // Lazy route. Like library.js, imports app and actions only for calls made after boot.
-import { $, $$, library, state, planById, folderOf, allWorkouts, bounds, ftp, weight, workoutInfo, confirmDialog, toast, mode } from '../core.js';
+import { $, $$, library, state, planById, folderOf, allWorkouts, bounds, ftp, weight, workoutInfo, confirmDialog, choiceDialog, toast, mode } from '../core.js';
 import { api, loadLibrary } from '../app.js';
 import { bindActions } from '../actions.js';
 import { invoke } from '../ble.js';
@@ -11,6 +11,7 @@ import { t } from '../i18n/index.js';
 import { miniProfile, fmtTime } from '../render.js';
 import { fromWorkout, stats, weeklyHours, variants } from '../builder/model.js';
 import { editWorkout } from '../builder/editor.js';
+import { detachDraft, loadDraft, storeDraft } from '../builder/drafts.js';
 import { buildSingle, GOALS, RIDER_TYPES, WEAKNESSES } from '../builder/engine/single.js';
 
 const categories = ['auto', 'recovery', 'endurance', 'tempo', 'sweetspot', 'threshold', 'vo2max', 'anaerobic', 'sprint'];
@@ -64,14 +65,29 @@ function proposal({ series, label: structure, w }, i) {
     <span class="link">${tHtml('bChoose')} →</span></button>`;
 }
 
+async function writeWorkout(root, document, source) {
+  try {
+    return await invoke('save_workout', { root, document, source });
+  } catch (e) {
+    const message = String(e);
+    if (source && message.startsWith('Workout changed.')) return { changed: true };
+    if (message.startsWith('Cannot create hard link.')) throw t('bHardLink');
+    const recovery = 'Original workout kept at ';
+    if (message.startsWith(recovery)) {
+      await choiceDialog(t('bRecovery'), t('bRecoverAt', { path: message.slice(recovery.length) }), [['ok', t('ok'), 'primary']]);
+      return;
+    }
+    throw t('bRetry', { e: message });
+  }
+}
+
 export function renderBuilder(host, file) {
   host.className = 'builder';
-  const id = state.id, key = 'workout-draft-v1:' + id;
-  let draft, cleanup, results, recipe;
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (typeof saved?.document?.name === 'string' && Array.isArray(saved.document.blocks)) draft = saved;
-  } catch { toast(t('bDraftError')); }
+  const id = state.id, draft = loadDraft(id);
+  if (draft?.source && (!library.exists || draft.root !== library.root || isPlan(planById('My Workouts')))) {
+    detachDraft(id);
+  }
+  let cleanup, results, recipe;
   const active = () => host.isConnected && state.id === id;
   const back = () => { location.hash = '#/'; };
 
@@ -80,53 +96,57 @@ export function renderBuilder(host, file) {
     api.saveState();
   }
 
-  function store(snapshot) {
-    draft = snapshot;
-    try {
-      if (snapshot) localStorage.setItem(key, JSON.stringify(snapshot));
-      else localStorage.removeItem(key);
-    } catch { toast(t('bDraftError')); }
-  }
-
   async function begin(document, source = null, resume = false) {
     if (resume && source && isPlan(planById('My Workouts'))) source = null;
     if (!active()) return;
-    if (!resume && draft && !await confirmDialog(t('bReplace'), draft.document.name, t('bReplaceOk'), true)) return;
+    if (!resume && draft !== null) {
+      const previous = draft?.document.name ?? t('bDraftUnreadable');
+      if (!await confirmDialog(t('bReplace'), previous, t('bReplaceOk'), true)) return;
+    }
     if (!active()) return;
     const root = library.root;
-    if (!resume) store({ document, source, root });
+    const persist = (document) => storeDraft(id, { document, source, root });
+    if (!resume) persist(document);
     cleanup = editWorkout(host, document, !!source, {
       back,
       powerUnit: state.settings.builder?.powerUnit,
       setPowerUnit: (powerUnit) => savePreferences({ powerUnit }),
-      persist: (doc) => store({ document: doc, source, root }),
+      persist,
       save: async (doc, ride, copy) => {
         let target = library.root;
         if (!library.exists) {
           target = await invoke('pick_zwo_dir');
           if (!target || !active()) return;
           state.settings.zwoDir = target;
+          await loadLibrary({ redraw: false });
+          if (!active()) return;
         }
-        if ((!source || copy) && target === library.root) {
-          const used = new Set((planById('My Workouts')?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
-          if (used.has(doc.name.toLowerCase())) {
-            let n = 2;
-            while (used.has(doc.name.toLowerCase() + ' (' + n + ')')) n++;
-            const name = doc.name + ' (' + n + ')';
-            if (!await confirmDialog(t('bExists'), name, t('bSaveAs')) || !active()) return;
+        const update = source && !copy && target === root;
+        const scan = async () => (await api.library()).plans.find((p) => p.id === 'My Workouts');
+        let folder = await scan();
+        if (!active()) return;
+        let saved;
+        if (update && !isPlan(folder)) {
+          saved = await writeWorkout(target, doc, source);
+          if (!saved || !active()) return;
+          if (saved.changed) folder = await scan();
+        }
+        if (!saved || saved.changed) {
+          if (!active()) return;
+          const used = new Set((folder?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
+          let name = doc.name;
+          for (let n = 2; used.has(name.toLowerCase()); n++) name = doc.name + ' (' + n + ')';
+          if (update || name !== doc.name) {
+            const heading = t(update ? 'bChanged' : 'bExists');
+            const message = update ? t('bConflict', { name }) : name;
+            if (!await confirmDialog(heading, message, t('bSaveAs')) || !active()) return;
             doc.name = name;
           }
-        }
-        let saved;
-        try {
-          saved = await invoke('save_workout', { root: target, document: doc, source: copy ? null : source });
-        } catch (e) {
-          if (!String(e).startsWith('Workout changed.')) throw e;
-          if (!await confirmDialog(t('bChanged'), t('bConflict'), t('bSaveAs')) || !active()) return;
-          saved = await invoke('save_workout', { root: target, document: doc, source: null });
+          saved = await writeWorkout(target, doc, null);
+          if (!saved) return;
         }
         if (!active()) return;
-        store(null);
+        storeDraft(id, null);
         if (mode() !== 'workouts') {
           state.settings.mode = 'workouts';
           await api.saveState();
@@ -136,8 +156,8 @@ export function renderBuilder(host, file) {
         selectCustomWorkouts();
         await loadLibrary();
         if (state.id !== id) return;
-        if (ride) await startRide(saved, null);
-        else toast(t('savedFile', { file: saved }));
+        if (ride) await startRide(saved.file, null, saved.workout);
+        else toast(t('savedFile', { file: saved.file }));
       },
     });
     window.scrollTo(0, 0);
@@ -146,7 +166,7 @@ export function renderBuilder(host, file) {
   async function open(path, copy) {
     try {
       const loaded = await api.workout(path);
-      if (!active()) return;
+      if (!active() || cleanup) return;
       if (loaded.editor) {
         copy ||= isPlan(planById(folderOf(path)));
         const { document, source } = loaded.editor;
@@ -202,7 +222,7 @@ export function renderBuilder(host, file) {
     };
     bindActions(host, {
       back, blank: () => begin({ name: t('bNew'), blocks: [] }),
-      resume: () => begin(draft.document, draft.root === library.root ? draft.source : null, true),
+      resume: () => begin(structuredClone(draft.document), draft.source, true),
       use: (el) => {
         const { name, blocks } = results[+el.dataset.i];
         return begin({ name, blocks, generator: recipe });
@@ -227,6 +247,10 @@ export function renderBuilder(host, file) {
     });
   }
   show();
-  if (file && workoutInfo(file)) open(file, false);
+  if (file) {
+    // A settings redraw must not reopen the file or replace the settings dialog.
+    history.replaceState(null, '', '#/builder');
+    if (workoutInfo(file)) open(file, false);
+  }
   return () => cleanup?.();
 }

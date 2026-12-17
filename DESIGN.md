@@ -300,6 +300,8 @@ The workout clock (elapsed and remaining in the chart header) uses `clamp(22px, 
 
 Put **Create workout** above the folder groups in the Workouts sidebar so it stays available when all groups are collapsed. Offer it in the empty state too. Keep the standard top bar. Center the 1060 px start screen within the wide 1320 px page frame. Group template and blank actions beside the heading. In the draft row below, wrap long names between the label and the resume button.
 
+Show only the active rider’s draft. Name it in the replacement confirmation and keep it available on cancellation. If the draft cannot be read, explain that starting a workout may replace it and ask for confirmation. Explain import limitations before copying an ordinary ZWO. Keep the editor open after a failed save or cancelled folder selection. If local draft storage fails, warn the rider to save before closing the app.
+
 Keep the generator primary. Give type, duration and intensity three equal columns. Use four columns for the advanced fields, two at 980 px and below. Align controls at equal heights on shared rows so translated labels and weekly hours help can wrap independently.
 
 Show one to three suggestion cards, each at least 280 px wide. Within each row, align the English series, main set, profile, metrics and selection action. Let both title lines wrap. The whole card is one keyboard stop. Keep the controls localised. Copy the full title, for example **Golden Zone: Sweet Spot 3x10min**, into the editor once and leave subsequent changes to the rider.
@@ -309,6 +311,8 @@ Use one **% FTP / Watts** segmented control for the editor. Pair each target inp
 Place the selected step’s duration fields and Add message below the chart. List its messages with their times in a scrollable area that reveals the first timing error when the duration changes. Open the message fields in the same space with focus on the text and the chart in view. Show timing errors beside the affected message and keep the chart visible. Explain the scope of repeated steps beside the repetition count and in the message form.
 
 Put the editable title, undo, redo and save controls above a full-width diagram. **Save and ride** is the primary action. Show duration, TSS, IF and average power above the chart. Keep the original duration beside the current duration for generated workouts. Place **Details** directly below the chart with normalized power, peak power, energy and time and percentage in each zone.
+
+For an external edit or a duplicate title on a new workout or copy, use one confirmation dialog with the proposed copy title, **Cancel** and **Save a copy**. On cancellation or a failed save, keep the editor and the rider’s original title. Explain how to retry a failed save in the toast. If the original is in a recovery file, show its full path in a dialog with **OK**. Wrap long titles and paths inside the dialog.
 
 The chart uses the existing ride diagram, with an outline on each occurrence of the selected step. During a drag, show the original bar with a translucent fill and dashed outline. Keep both shapes on the starting axes. If the preview exceeds an axis, extend it for both shapes and keep the extra room until release. Compare original and current values in a two-row tooltip opposite the pointer, clear of the watt axis. Show target power in both units and identify the selected ramp endpoint.
 

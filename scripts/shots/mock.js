@@ -61,9 +61,17 @@ export function tauriMock(data) {
     app_state: appState,
     save_profile: ({ profile: p }) => { Object.assign(profile, structuredClone(p)); return { ok: true }; },
     switch_profile: ({ id }) => { profile = profiles.find((p) => p.id === id); return appState(); },
-    scan_library: () => data.library,
-    pick_zwo_dir: () => { data.library.exists = true; return data.library.root; },
-    save_workout: async ({ document, source }) => {
+    scan_library: () => shots.missing ? { ...data.library, exists: false, plans: [], singles: [] } : data.library,
+    pick_zwo_dir: () => {
+      if (shots.folder === null) return null;
+      shots.missing = false;
+      data.library.exists = true;
+      profile.settings.zwoDir = data.library.root = shots.folder ?? data.library.root;
+      return data.library.root;
+    },
+    save_workout: async ({ root, document, source }) => {
+      if (root !== data.library.root) throw 'Workouts folder changed. Choose it again.';
+      if (shots.saveError) throw shots.saveError;
       const { expand } = await import('/js/builder/model.js');
       const { classify, estimateTss } = await import('/js/zwo.js');
       const id = 'My Workouts';
@@ -77,9 +85,10 @@ export function tauriMock(data) {
       folder.workouts = [info, ...folder.workouts.filter((w) => w.file !== file)];
       folder.count = folder.workouts.length;
       data.workouts[file] = { file, workout: { name, duration, segments }, editor: { document, source: { file, revision: now() } } };
-      return file;
+      return { file, workout: data.workouts[file].workout };
     },
-    load_workout: ({ file }) => {
+    load_workout: async ({ file }) => {
+      if (shots.loadDelay) await new Promise((resolve) => setTimeout(resolve, shots.loadDelay));
       const w = data.workouts[file];
       if (!w) throw new Error(`fixture has no workout ${file}`);
       return w;
