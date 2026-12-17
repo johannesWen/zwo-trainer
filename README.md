@@ -161,7 +161,7 @@ While you drag, a translucent shape with a dashed outline marks the original bar
 
 Choose **% FTP** (default) or **Watts** above the block settings. The editor remembers your choice for each rider. Type a target to see the other unit update alongside it, including at both ends of a ramp. Switching units leaves the target unchanged. Workouts store targets relative to FTP, so 275 W at an FTP of 250 W saves as 110% and becomes 297 W if your FTP rises to 270 W.
 
-Duration, estimated TSS, intensity factor and average power appear above the chart. Expand **Details** directly below it for normalized power, peak power, estimated energy and time in each zone. Details and the library preview split ramps at your power zone boundaries. TSS uses the same estimate as the library. IF uses a 30-second rolling power average. Untargeted blocks count as 60% FTP for these estimates. Above 100 expanded steps the FIT recording still contains the ride, but omits the planned steps.
+Duration, estimated TSS, intensity factor and average power appear above the chart. Expand **Details** directly below it for normalized power, peak power, estimated energy and time in each zone. Details and the library preview split ramps at your power zone boundaries. TSS uses the same estimate as the library. IF uses a 30-second rolling power average. Untargeted blocks count as 60% FTP for these estimates, including peak power. Above 100 expanded steps the FIT recording still contains the ride, but omits the planned steps.
 
 Use Ctrl (Command on Mac) with Z / Shift+Z to undo / redo, C / V to copy / paste blocks outside text fields, D to duplicate and S to save.
 
