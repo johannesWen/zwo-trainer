@@ -15,10 +15,9 @@ export function makeRng(seed) {
   let a = typeof seed === 'string' ? hash(seed) : seed >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    let x = Math.imul(a ^ (a >>> 15), a | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
   next.pick = (arr) => arr[Math.floor(next() * arr.length)];
   next.weighted = (arr, w) => {
@@ -32,4 +31,4 @@ export function makeRng(seed) {
 }
 
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-export const lerp = (a, b, t) => a + (b - a) * t;
+export const lerp = (a, b, fraction) => a + (b - a) * fraction;

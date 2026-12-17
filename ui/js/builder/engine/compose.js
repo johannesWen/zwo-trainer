@@ -31,8 +31,8 @@ export function workDose(rules, category, durMin, x) {
   if (durMin <= anchors[0].durMin) return at(anchors[0]) * (durMin / anchors[0].durMin) ** 0.7;
   for (let i = 1; i < anchors.length; i++) {
     if (durMin <= anchors[i].durMin) {
-      const t = (durMin - anchors[i - 1].durMin) / (anchors[i].durMin - anchors[i - 1].durMin);
-      return lerp(at(anchors[i - 1]), at(anchors[i]), t);
+      const fraction = (durMin - anchors[i - 1].durMin) / (anchors[i].durMin - anchors[i - 1].durMin);
+      return lerp(at(anchors[i - 1]), at(anchors[i]), fraction);
     }
   }
   return at(anchors[anchors.length - 1]);

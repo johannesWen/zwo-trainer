@@ -38,8 +38,8 @@ export function toTimeline(segs) {
   for (const s of segs) {
     const n = Math.round(s.dur);
     for (let i = 0; i < n; i++) {
-      const t = n > 1 ? i / (n - 1) : 0;
-      power.push(s.p0 + (s.p1 - s.p0) * t);
+      const fraction = n > 1 ? i / (n - 1) : 0;
+      power.push(s.p0 + (s.p1 - s.p0) * fraction);
       cad.push(s.cad);
       free.push(s.free);
       wc.push(!!s.wc);
