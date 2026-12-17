@@ -150,7 +150,9 @@ Choose **Workouts → + Create workout**. You can also create your first workout
 
 Drag blocks by their handles or move them with the arrows. Select adjacent blocks with their checkboxes and choose **Group** to repeat a sequence. Edit each step using the buttons in the properties panel. **Ungroup** makes every repetition independent. Groups have one level. A timed message repeats with its step.
 
-Drag a bar vertically for power or horizontally for duration. On a ramp, drag the left or right half to adjust that endpoint. Hold Shift to change the increments from 5 to 1 percentage point and from 30 to 5 seconds. The cadence field’s arrow keys use 5 rpm or 1 rpm with Shift. Enter exact minutes, seconds, watts or % FTP in the panel. Power is stored relative to FTP. Changing a duration changes the total workout time.
+Drag a bar vertically for power or horizontally for duration. On a ramp, drag the left or right half to adjust that endpoint. Hold Shift to change the increments from 5 to 1 percentage point and from 30 to 5 seconds. The cadence field’s arrow keys use 5 rpm or 1 rpm with Shift. Enter exact minutes and seconds in the panel. Changing a duration changes the total workout time.
+
+Choose **% FTP** (default) or **Watts** above the block settings. The editor remembers your choice for each rider. Type a target to see the other unit update alongside it, including at both ends of a ramp. Switching units leaves the target unchanged. Workouts store targets relative to FTP, so 275 W at an FTP of 250 W saves as 110% and becomes 297 W if your FTP rises to 270 W.
 
 The diagram shows duration, estimated TSS, intensity factor and average power. **Details** adds normalized power, maximum target, estimated work and time in each zone. TSS uses the same estimate as the library. IF uses a 30-second rolling power average. Untargeted blocks count as 60% FTP for these estimates. Above 100 expanded steps the FIT recording still contains the ride, but omits the planned steps.
 
