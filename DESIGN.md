@@ -302,4 +302,6 @@ Put **Create workout** above the folder groups in the Workouts sidebar so it sta
 
 Use the English series name and main set as the suggestion title, for example **Golden Zone: Sweet Spot 3x10min**. Keep the controls localised. Copy the full title into the editor once and leave subsequent changes to the rider.
 
+Use one **% FTP / Watts** segmented control for the editor. Pair each target input with a labelled, read-only live conversion. Show both endpoints on a ramp and omit power fields for free rides.
+
 Put the editable title, undo, redo and save controls above a full-width diagram. **Save and ride** is the primary action. Keep the original duration visible beside the current duration for generated workouts. Show secondary statistics and zone breakdown under **Details**. The chart uses the existing ride diagram, with an outline on each occurrence of the selected step. The list uses the same zone colors. Provide numeric fields and reorder buttons as keyboard alternatives to dragging. Below 981 px the properties panel sits under the scrollable block list. Keep the compact ride layout independent of this screen.

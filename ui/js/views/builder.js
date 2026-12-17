@@ -90,6 +90,11 @@ export function renderBuilder(host, file) {
     if (!resume) store({ document, source, root });
     cleanup = editWorkout(host, document, !!source, {
       back,
+      powerUnit: state.settings.builder?.powerUnit,
+      setPowerUnit: (powerUnit) => {
+        state.settings.builder = { ...state.settings.builder, powerUnit };
+        api.saveState();
+      },
       persist: (doc) => store({ document: doc, source, root }),
       save: async (doc, ride, copy) => {
         let target = library.root;
@@ -173,7 +178,7 @@ export function renderBuilder(host, file) {
       const prefs = { category: f.get('category'), durMin: +f.get('durMin'), intensity: +f.get('intensity'),
         years: f.get('years'), riderType: f.get('riderType'), goal: f.get('goal'), cadence: f.has('cadence'),
         weaknesses: f.getAll('weaknesses'), hours: +f.get('hours') };
-      state.settings.builder = prefs;
+      state.settings.builder = { ...state.settings.builder, ...prefs };
       api.saveState();
       const button = $('button[type=submit]', form);
       button.disabled = true;
