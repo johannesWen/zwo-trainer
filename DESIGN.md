@@ -298,8 +298,10 @@ The workout clock (elapsed and remaining in the chart header) uses `clamp(22px, 
 
 ## Single-workout builder
 
-Put **Create workout** above the folder groups in the Workouts sidebar so it stays available when both groups are collapsed. Offer it in the empty state too. Keep the standard top bar. The builder uses the wide 1320 px page frame. The first screen groups the main generator choices above a disclosure for rider preferences, followed by up to three comparable profile cards. Blank and template entry points share the same editor.
+Put **Create workout** above the folder groups in the Workouts sidebar so it stays available when both groups are collapsed. Offer it in the empty state too. Keep the standard top bar. Center the 1060 px start screen within the wide 1320 px page frame. Group template and blank actions beside the heading. In the draft row below, wrap long names between the label and the resume button.
 
-Use the English series name and main set as the suggestion title, for example **Golden Zone: Sweet Spot 3x10min**. Keep the controls localised. Copy the full title into the editor once and leave subsequent changes to the rider.
+Keep the generator primary. Give type, duration and intensity three equal columns. Use four columns for the advanced fields, two at 980 px and below. Align controls at equal heights on shared rows so translated labels and weekly hours help can wrap independently.
+
+Show one to three suggestion cards, each at least 280 px wide. Within each row, align the English series, main set, profile, metrics and selection action. Let both title lines wrap. The whole card is one keyboard stop. Keep the controls localised. Copy the full title, for example **Golden Zone: Sweet Spot 3x10min**, into the editor once and leave subsequent changes to the rider.
 
 Put the editable title, undo, redo and save controls above a full-width diagram. **Save and ride** is the primary action. Keep the original duration visible beside the current duration for generated workouts. Show secondary statistics and zone breakdown under **Details**. The chart uses the existing ride diagram, with an outline on each occurrence of the selected step. The list uses the same zone colors. Provide numeric fields and reorder buttons as keyboard alternatives to dragging. Below 981 px the properties panel sits under the scrollable block list. Keep the compact ride layout independent of this screen.
