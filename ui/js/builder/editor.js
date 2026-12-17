@@ -295,13 +295,13 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     const item = e.target.closest('.b-block');
     if (!item || moving || e.button !== 0 || e.target.matches('input')) return;
     e.target.setPointerCapture(e.pointerId);
-    moving = { item, id: e.pointerId, x: e.clientX, y: e.clientY };
+    moving = { item, id: e.pointerId, startX: e.clientX, startY: e.clientY };
   };
   list.onpointermove = (e) => {
     if (moving?.id !== e.pointerId) return;
-    const { item, x, y } = moving;
+    const { item, startX, startY } = moving;
     if (!moving.copy) {
-      if (Math.abs(y - e.clientY) < 5) return;
+      if (Math.abs(startY - e.clientY) < 5) return;
       list.setPointerCapture(e.pointerId);
       const rect = item.getBoundingClientRect();
       const copy = moving.copy = item.cloneNode(true);
@@ -316,7 +316,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       item.classList.add('b-moving');
       document.addEventListener('scroll', updateDrop, true);
     }
-    moving.copy.style.transform = `translate(${e.clientX - x}px, ${e.clientY - y}px)`;
+    moving.copy.style.transform = `translate(${e.clientX - startX}px, ${e.clientY - startY}px)`;
     moving.pointer = e;
     updateDrop();
   };
@@ -329,20 +329,30 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     line.hidden = !target;
     if (!target) return;
     const rect = target.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    const top = Math.max(box.top, $('.topbar').getBoundingClientRect().bottom);
+    const bottom = Math.min(box.bottom, innerHeight);
     // At the midpoint, favour the direction of travel even with rounded pointer coordinates.
     const delta = clientY - (rect.top + rect.height / 2);
-    const after = Math.abs(delta) < 1 ? +target.dataset.i > +moving.item.dataset.i : delta > 0;
+    const lowerHalf = Math.abs(delta) < 1 ? +target.dataset.i > +moving.item.dataset.i : delta > 0;
+    // Use a visible boundary, allowing for rounded scroll offsets.
+    const canBefore = rect.top >= top - 1, canAfter = rect.bottom <= bottom + 1;
+    const after = canAfter && (!canBefore || lowerHalf);
+    line.hidden = !canBefore && !canAfter;
+    const half = line.offsetHeight / 2;
     moving.slot = +target.dataset.i + Number(after);
     line.style.left = rect.left + 'px';
     line.style.width = rect.width + 'px';
-    line.style.top = (after ? rect.bottom : rect.top) + 'px';
+    line.style.top = Math.max(top + half, Math.min(bottom - half, after ? rect.bottom : rect.top)) + 'px';
 
-    const { top, bottom } = list.getBoundingClientRect();
     const dy = clientY < top + 16 ? -12 : clientY > bottom - 16 ? 12 : 0;
     if (dy) moving.frame = requestAnimationFrame(() => {
-      const before = list.scrollTop;
-      list.scrollTop += dy;
-      if (before !== list.scrollTop) updateDrop();
+      // Expose the clipped edge of the list before scrolling its contents.
+      const pageStep = dy < 0 ? Math.max(dy, box.top - top) : Math.min(dy, box.bottom - bottom);
+      const scroller = Math.abs(pageStep) > 1 ? document.scrollingElement : list;
+      const before = scroller.scrollTop;
+      scroller.scrollTop += scroller === list ? dy : pageStep;
+      if (before !== scroller.scrollTop) updateDrop();
     });
   }
   function finishMove(drop = false) {
@@ -402,7 +412,11 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   const shortcut = (e) => {
     if (modal.open || busy || !host.isConnected || $('#popover')) return;
     if (moving) {
-      if (e.key === 'Escape') finishMove();
+      if (e.key === 'Escape') {
+        // Before the drag threshold, the pressed button still owns the pending click.
+        list.setPointerCapture(moving.id);
+        finishMove();
+      }
       return;
     }
     const key = e.key.toLowerCase();

@@ -93,11 +93,17 @@
 }
 .b-rows { max-height: 48vh; overflow-y: auto; }
 .b-block {
-  transition-property: none; cursor: grab; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-md); flex-wrap: nowrap;
-  &.on { border-color: var(--accent); background: var(--accent-soft); }
-  &.b-moving { opacity: .4; }
+  transition-property: background-color, border-color, opacity; transition-duration: .15s;
+  cursor: grab; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-md); flex-wrap: nowrap;
+  &.on { border-color: var(--accent); background: var(--accent-soft); --muted: var(--text-2); }
+  &.b-moving, &.b-floating { --muted: var(--text); }
+  & .b-index, & .muted { transition: color .15s; }
+  @media (prefers-reduced-motion: reduce) {
+    &, & .b-index, & .muted { transition-property: none; }
+  }
+  &.b-moving { opacity: .7; }
   &.b-floating {
-    position: fixed; z-index: 5; pointer-events: none; opacity: .8;
+    position: fixed; z-index: 5; pointer-events: none; opacity: .85;
     border-color: var(--accent); background: var(--surface); box-shadow: var(--shadow);
   }
   &:hover:not(.on) { background: var(--surface-2); }
