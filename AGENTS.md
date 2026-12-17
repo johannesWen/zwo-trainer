@@ -116,7 +116,7 @@ node --test scripts/compact-ride.test.mjs             # compact/full transition 
 npx -y -p playwright node scripts/shots/compact-fit.mjs   # compact view: nothing overflows or clips at 11 sizes (--theme, --lang, --scenario; ~10 min for all)
 node --test scripts/zone-bands.test.mjs                # zoneBands: one fill per zone a segment passes through
 node --test scripts/builder.test.mjs                   # generator, grouping, metrics and import
-npx -y -p playwright node scripts/shots/builder.mjs     # sidebar keyboard controls and filters, drafts across riders and folders, templates, save recovery, reopen and simulated ride
+npx -y -p playwright node scripts/shots/builder.mjs     # offline en/de/fr workflow, drafts, templates, save recovery, Custom Workouts, simulated trainer target and timed cue
 npx -y -p playwright node scripts/shots/builder-chart.mjs  # chart preview, snapping, cancellation, draft, history and Details in both themes and all languages
 npx -y -p playwright node scripts/shots/builder-reorder.mjs  # block preview, scrolling, cancellation, draft, history and keyboard focus in both themes
 npx -y -p playwright node scripts/shots/builder-layout.mjs  # Create workout layout, keyboard focus and stale results across sizes, languages and themes
