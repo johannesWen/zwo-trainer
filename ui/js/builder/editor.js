@@ -575,7 +575,8 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     if (e.target.matches('input[type=number][data-field=cadence]') && ['arrowup','arrowdown'].includes(key)) {
       e.preventDefault();
       const d = e.shiftKey ? 1 : 5;
-      e.target.value = Math.max(1, Math.min(300, (Math.round((e.target.valueAsNumber || 90) / d) + (key === 'arrowup' ? 1 : -1)) * d));
+      const rpm = e.target.value === '' ? 90 : Math.round(e.target.valueAsNumber);
+      e.target.value = Math.max(1, Math.min(300, rpm + (key === 'arrowup' ? d : -d)));
       e.target.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }

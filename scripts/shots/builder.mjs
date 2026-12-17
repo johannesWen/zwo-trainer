@@ -230,6 +230,15 @@ async function checkPowerUnits(browser, base) {
   const field = (name) => page.getByRole('spinbutton', { name, exact: true });
   const save = page.getByRole('button', { name: 'Save', exact: true });
   const start = field('Start · W'), end = field('End · W');
+  const cadence = field('Cadence');
+  for (const [from, key, to] of [
+    [93, 'ArrowUp', 98], [93, 'ArrowDown', 88], [93, 'Shift+ArrowUp', 94],
+    [3, 'ArrowDown', 1], [298, 'ArrowUp', 300],
+  ]) {
+    await cadence.fill(String(from));
+    await cadence.press(key);
+    assert.equal(await cadence.inputValue(), String(to));
+  }
   await start.fill('0');
   await end.fill('1250');
   assert.ok(await save.isEnabled());
