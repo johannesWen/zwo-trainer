@@ -1,34 +1,44 @@
 import { toast } from '../core.js';
 import { t } from '../i18n/index.js';
 
-// A failed write must take precedence over an older draft on disk, even after switching riders.
-const pending = new Map();
+// Keep the latest snapshot even after successful writes. Reads can fail later.
+const session = new Map();
 const key = (id) => 'workout-draft-v1:' + id;
 
+// Only null means there is no draft. An unreadable draft still needs confirmation to replace.
 export function loadDraft(id) {
-  if (pending.has(id)) {
-    toast(t('bDraftError'));
-    return structuredClone(pending.get(id));
+  const cached = session.get(id);
+  if (cached) {
+    if (cached.failed) toast(t('bDraftError'));
+    return cached.draft;
   }
   try {
-    const saved = JSON.parse(localStorage.getItem(key(id)));
-    if (typeof saved?.document?.name === 'string' && Array.isArray(saved.document.blocks)) return saved;
-  } catch { toast(t('bDraftError')); }
+    const stored = localStorage.getItem(key(id));
+    if (stored === null) return null;
+    const { document } = JSON.parse(stored);
+    if (typeof document?.name === 'string' && Array.isArray(document.blocks)) {
+      // Older drafts include a source. Folder changes during storage failures can't be verified on restart.
+      const draft = { document };
+      session.set(id, { draft });
+      return draft;
+    }
+  } catch { /* Missing access or invalid JSON. */ }
+  toast(t('bDraftError'));
 }
 
 export function storeDraft(id, draft) {
+  let failed = false;
   try {
-    if (draft) localStorage.setItem(key(id), JSON.stringify(draft));
+    if (draft) localStorage.setItem(key(id), JSON.stringify({ document: draft.document }));
     else localStorage.removeItem(key(id));
-    pending.delete(id);
   } catch {
-    if (!pending.has(id)) toast(t('bDraftError'));
-    pending.set(id, structuredClone(draft));
+    if (!session.get(id)?.failed) toast(t('bDraftError'));
+    failed = true;
   }
+  session.set(id, { draft: structuredClone(draft), failed });
 }
 
-export function detachDraft(id, draft = loadDraft(id)) {
-  if (!draft?.source) return;
-  draft.source = null;
-  storeDraft(id, draft);
+export function detachDraft(id) {
+  const draft = session.get(id)?.draft;
+  if (draft) draft.source = null;
 }

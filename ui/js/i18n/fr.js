@@ -20,6 +20,7 @@ export const fr = {
   bChoose: 'Choisir et modifier',
   bDraftError: 'Brouillon local indisponible. Enregistrez avant de fermer l’application.',
   bReplace: 'Remplacer le brouillon non enregistré ?',
+  bDraftUnreadable: 'Impossible de vérifier si un brouillon existe. Un nouvel entraînement risque de le remplacer.',
   bReplaceOk: 'Remplacer',
   bChanged: 'Séance modifiée en dehors de l’éditeur',
   bConflict: 'Enregistrez une copie pour conserver les deux versions.',

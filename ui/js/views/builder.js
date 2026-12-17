@@ -69,7 +69,7 @@ export function renderBuilder(host, file) {
   host.className = 'builder';
   const id = state.id, draft = loadDraft(id);
   if (draft?.source && (!library.exists || draft.root !== library.root || isPlan(planById('My Workouts')))) {
-    detachDraft(id, draft);
+    detachDraft(id);
   }
   let cleanup, results, recipe;
   const active = () => host.isConnected && state.id === id;
@@ -82,15 +82,19 @@ export function renderBuilder(host, file) {
 
   async function begin(document, source = null, resume = false) {
     if (!active()) return;
-    if (!resume && draft && !await confirmDialog(t('bReplace'), draft.document.name, t('bReplaceOk'), true)) return;
+    if (!resume && draft !== null) {
+      const previous = draft?.document.name ?? t('bDraftUnreadable');
+      if (!await confirmDialog(t('bReplace'), previous, t('bReplaceOk'), true)) return;
+    }
     if (!active()) return;
     const root = library.root;
-    if (!resume) storeDraft(id, { document, source, root });
+    const persist = (document) => storeDraft(id, { document, source, root });
+    if (!resume) persist(document);
     cleanup = editWorkout(host, document, !!source, {
       back,
       powerUnit: state.settings.builder?.powerUnit,
       setPowerUnit: (powerUnit) => savePreferences({ powerUnit }),
-      persist: (doc) => storeDraft(id, { document: doc, source, root }),
+      persist,
       save: async (doc, ride, copy) => {
         let target = library.root;
         if (!library.exists) {
@@ -195,7 +199,7 @@ export function renderBuilder(host, file) {
     };
     bindActions(host, {
       back, blank: () => begin({ name: t('bNew'), blocks: [] }),
-      resume: () => begin(draft.document, draft.source, true),
+      resume: () => begin(structuredClone(draft.document), draft.source, true),
       use: (el) => {
         const { name, blocks } = results[+el.dataset.i];
         return begin({ name, blocks, generator: recipe });

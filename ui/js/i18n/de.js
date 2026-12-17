@@ -20,6 +20,7 @@ export const de = {
   bChoose: 'Auswählen und bearbeiten',
   bDraftError: 'Entwurfsspeicher nicht verfügbar. Vor dem Schließen der App speichern.',
   bReplace: 'Ungespeicherten Entwurf ersetzen?',
+  bDraftUnreadable: 'Wir konnten nicht prüfen, ob ein Entwurf vorliegt. Ein neues Training kann ihn ersetzen.',
   bReplaceOk: 'Ersetzen',
   bChanged: 'Workout wurde außerhalb des Editors geändert',
   bConflict: 'Speichere eine Kopie, um beide Versionen zu behalten.',

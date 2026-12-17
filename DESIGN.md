@@ -300,7 +300,7 @@ The workout clock (elapsed and remaining in the chart header) uses `clamp(22px, 
 
 Put **Create workout** above the folder groups in the Workouts sidebar so it stays available when both groups are collapsed. Offer it in the empty state too. Keep the standard top bar. Center the 1060 px start screen within the wide 1320 px page frame. Group template and blank actions beside the heading. In the draft row below, wrap long names between the label and the resume button.
 
-Show only the active rider’s draft. Name it in the replacement confirmation and keep it available on cancellation. Explain import limitations before copying an ordinary ZWO. Keep the editor open after a failed save or cancelled folder selection. If local draft storage fails, warn the rider to save before closing the app.
+Show only the active rider’s draft. Name it in the replacement confirmation and keep it available on cancellation. If the draft cannot be read, explain that starting a workout may replace it and ask for confirmation. Explain import limitations before copying an ordinary ZWO. Keep the editor open after a failed save or cancelled folder selection. If local draft storage fails, warn the rider to save before closing the app.
 
 Keep the generator primary. Give type, duration and intensity three equal columns. Use four columns for the advanced fields, two at 980 px and below. Align controls at equal heights on shared rows so translated labels and weekly hours help can wrap independently.
 

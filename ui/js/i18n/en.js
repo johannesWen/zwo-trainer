@@ -21,6 +21,7 @@ export const en = {
   bChoose: 'Choose and edit',
   bDraftError: 'Local draft storage unavailable. Save before closing the app.',
   bReplace: 'Replace unsaved draft?',
+  bDraftUnreadable: 'We couldn’t check for a draft. Starting a new workout may replace one.',
   bReplaceOk: 'Replace',
   bChanged: 'Workout changed outside the editor',
   bConflict: 'Save a new copy to keep both versions.',
