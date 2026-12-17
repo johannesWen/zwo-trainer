@@ -95,12 +95,12 @@ async function checkMessages(browser, base) {
   const click = (name) => button(name).click();
   const field = (name) => page.getByRole('spinbutton', { name, exact: true });
   const message = page.getByRole('textbox', { name: 'Message', exact: true });
-  const chartVisible = async () => {
-    const box = await page.locator('.b-chart .diagram-svg').boundingBox();
+  const chartVisible = async (...items) => {
     const top = await page.getByRole('banner').boundingBox();
-    assert.ok(box && box.y >= top.y + top.height && box.y + box.height <= page.viewportSize().height);
-    const focus = await page.locator(':focus').boundingBox();
-    assert.ok(focus && focus.y >= top.y + top.height && focus.y + focus.height <= page.viewportSize().height);
+    for (const item of [page.locator('.b-chart .diagram-svg'), page.locator(':focus'), ...items]) {
+      const box = await item.boundingBox();
+      assert.ok(box && box.y >= top.y + top.height && box.y + box.height <= page.viewportSize().height, String(item));
+    }
   };
   await s.open('#/builder');
   await click('+ Start blank');
@@ -112,8 +112,10 @@ async function checkMessages(browser, base) {
   assert.equal(await field('Seconds').inputValue(), '00');
   await message.fill('  ');
   assert.ok(await button('Add').isDisabled());
+  assert.equal(await message.getAttribute('aria-invalid'), 'true');
   await message.fill('Discard me');
-  await click('Cancel');
+  assert.equal(await button('Cancel').getAttribute('aria-keyshortcuts'), 'Escape');
+  await message.press('Escape');
   assert.equal(await page.getByText('Discard me').count(), 0);
   await chartVisible();
   await click('Add message');
@@ -128,22 +130,38 @@ async function checkMessages(browser, base) {
   const canSave = async (enabled) => {
     for (const name of ['Save', '▶ Save and ride']) assert.equal(await button(name).isEnabled(), enabled);
   };
+  for (const reminder of ['Relax', 'Breathe', 'Drink']) {
+    await click('Add message');
+    await message.fill(reminder);
+    await message.press('Enter');
+  }
   await click('Add message');
   await message.fill('Finish strong');
+  await field('Seconds').fill('0.0000001');
+  await click('Add');
+  assert.ok(await page.getByText('00:00.0000001', { exact: true }).isVisible());
+  await button('Edit').last().click();
+  assert.equal(await field('Seconds').inputValue(), '00.0000001');
   await field('Minutes').fill('4');
   await field('Seconds').fill('59.9999999');
-  await click('Add');
+  await click('Apply');
   await chartVisible();
   await button('Edit').last().click();
   assert.equal(await field('Seconds').inputValue(), '59.9999999');
   await field('Seconds').fill('30');
   await click('Apply');
   await canSave(true);
+  await field('Duration · min').fill('');
+  assert.equal(await page.getByText(/NaN/).count(), 0);
   await field('Duration · min').fill('3');
   assert.ok(await page.getByText('Finish strong', { exact: true }).isVisible());
   assert.ok(await page.getByText('04:30', { exact: true }).isVisible());
-  assert.ok(await page.getByText(/before 03:00/).isVisible());
-  assert.ok(await page.locator('.b-chart .diagram-svg').isVisible());
+  const error = page.getByText(/before 03:00/);
+  await chartVisible(error);
+  assert.ok(await error.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el === document.elementFromPoint(box.x + 1, box.y + box.height / 2);
+  }));
   await canSave(false);
   await button('Remove').last().click();
   await canSave(true);
@@ -159,11 +177,14 @@ async function checkMessages(browser, base) {
   await field('Minutes').fill('3');
   await field('Seconds').fill('0');
   assert.ok(await button('Apply').isDisabled());
+  assert.equal(await field('Minutes').getAttribute('aria-invalid'), 'true');
   await chartVisible();
   await field('Minutes').fill('2');
   await field('Seconds').fill('60');
   assert.ok(await button('Apply').isDisabled());
+  assert.equal(await field('Seconds').getAttribute('aria-invalid'), 'true');
   await field('Seconds').fill('59');
+  assert.equal(await field('Seconds').getAttribute('aria-invalid'), 'false');
   await click('Apply');
   assert.ok(await page.getByText('02:59', { exact: true }).isVisible());
   await canSave(true);
@@ -173,7 +194,7 @@ async function checkMessages(browser, base) {
   await click('Redo');
   await canSave(true);
 
-  await button('Remove').last().click();
+  while (await button('Remove').count() > 1) await button('Remove').last().click();
   await field('s').fill('12');
   await field('Duration · min').fill('0');
   await field('Repetitions').fill('2');
@@ -256,6 +277,8 @@ try {
   await checkPowerUnits(browser, server.base);
   for (const language of ['en', 'de', 'fr']) {
     const fixture = loadFixture();
+    const template = fixture.library.plans[0].workouts[0].file;
+    if (language === 'en') fixture.workouts[template].workout.segments[0].texts = [{ t: 0, msg: 'First\nSecond' }];
     if (language === 'fr') Object.assign(fixture.library, { plans: [], singles: [], exists: false });
     const theme = language === 'de' ? 'dark' : 'light';
     const { page, context, errors } = await newShotPage(browser, { base: server.base, theme, fixture,
@@ -274,10 +297,19 @@ try {
     await act('create-workout');
     if (language === 'en') {
       await act('template');
-      await act('import');
+      await s.click(`[data-act=import][data-file="${template}"]`);
       await s.click('#modal [data-r="1"]');
       await page.waitForSelector('.b-block');
       assert.equal(await page.locator('[data-act=saveAs]').count(), 0);
+      await field('min').fill('62');
+      await act('editCue');
+      await page.getByRole('spinbutton', { name: 'Minutes' }).fill('61');
+      await page.getByRole('spinbutton', { name: 'Seconds' }).fill('15.5');
+      await page.getByRole('button', { name: 'Apply' }).click();
+      assert.equal(await page.getByText(/^First/).textContent(), 'First\nSecond');
+      assert.ok(await page.getByText('1:01:15.5', { exact: true }).isVisible());
+      await field('min').fill('60');
+      assert.ok(await page.getByText(/before 1:00:00/).isVisible());
       await s.click('.b-head [data-act=back]');
       await act('create-workout');
       await act('blank');

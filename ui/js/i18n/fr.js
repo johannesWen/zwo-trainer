@@ -361,6 +361,7 @@ export const fr = {
   switchPlanText: '« {name} » est actif. Sa progression est conservée et vous pourrez le reprendre plus tard.',
   switch: 'Changer',
   upNextAgain: 'La séance est de nouveau à suivre',
+  keyEscape: 'Échap',
   cancel: 'Annuler',
   loading: 'Chargement…',
   goTo: 'Aller à « {name} »',

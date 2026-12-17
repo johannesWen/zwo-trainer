@@ -361,6 +361,7 @@ export const de = {
   switchPlanText: '„{name}“ ist aktiv. Sein Fortschritt bleibt erhalten, du kannst ihn später fortsetzen.',
   switch: 'Wechseln',
   upNextAgain: 'Workout ist wieder als Nächstes dran',
+  keyEscape: 'Esc',
   cancel: 'Abbrechen',
   loading: 'Wird geladen…',
   goTo: 'Zu „{name}“',

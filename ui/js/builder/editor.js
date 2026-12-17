@@ -12,17 +12,19 @@ import { blockTime, expand, isRamp, newBlock, single, stats, types, validCue } f
 
 const kind = (s) => t(types[s.type]);
 const round = (n) => Math.round(n * 1e6) / 1e6;
-const pad = (n) => String(n).padStart(2, '0');
-function cueParts(seconds) {
-  const [whole, fraction] = String(seconds).split('.');
-  return [pad(Math.floor(seconds / 60)), pad(whole % 60) + (fraction ? '.' + fraction : '')];
+// Keep fractional seconds in decimal form even for offsets below 0.000001.
+const decimal = new Intl.NumberFormat('en', { useGrouping: false, maximumSignificantDigits: 21 });
+function cueTime(seconds) {
+  const [whole, fraction] = decimal.format(seconds).split('.');
+  return fmtTime(Number(whole)).padStart(5, '0') + (fraction ? '.' + fraction : '');
 }
 function cueError(cue, duration) {
   if (!cue.msg.trim()) return t('bEnterMessage');
   if (!Number.isInteger(duration) || duration <= 0) return t('bInvalid');
-  return validCue(cue, duration) ? '' : t('bCueBefore', { time: cueParts(duration).join(':') });
+  return validCue(cue, duration) ? '' : t('bCueBefore', { time: cueTime(duration) });
 }
 const disabled = (v) => v && 'disabled';
+const repeatHint = (repeat) => html`<span class="b-repeats small muted" ${!(repeat > 1) && 'hidden'}>${tHtml('bRepeatHint')}</span>`;
 const tool = (action, key, icon, off) => html`<button class="btn ghost sm" data-act="${action}"
   title="${tText(key)}" aria-label="${tText(key)}" ${disabled(off)}>${icon ?? tHtml(key)}</button>`;
 
@@ -39,6 +41,7 @@ function powerText(p, asWatts = false) {
 
 function row(b, i, selected) {
   const first = b.steps[0];
+  const duration = blockTime(b);
   const power = (s) => s.p0 == null ? kind(s) : powerText(s.p0) + (isRamp(s) ? ' → ' + powerText(s.p1) : '');
   return html`<div class="b-row b-block ${selected && 'on'}" data-i="${i}">
     <span class="muted b-handle" aria-hidden="true">⠿</span>
@@ -46,7 +49,7 @@ function row(b, i, selected) {
     <button class="b-row" data-act="select" aria-pressed="${String(selected)}">
       <span class="b-index">${i + 1}</span><span class="b-swatches">${b.steps.map((s) => html`<i style="background:${zoneColor(s.p0, bounds())}"></i>`)}</span>
       <b>${b.steps.length > 1 || b.repeat > 1 ? b.repeat + ' × ' + t('bIntervals') : kind(first)}</b>
-      <span class="muted grow">${b.steps.length === 1 && first.p0 == null ? '' : b.steps.map(power).join(' / ')}</span><strong>${fmtTime(blockTime(b))}</strong>
+      <span class="muted grow">${b.steps.length === 1 && first.p0 == null ? '' : b.steps.map(power).join(' / ')}</span><strong>${Number.isFinite(duration) ? fmtTime(duration) : '—'}</strong>
     </button></div>`;
 }
 
@@ -65,7 +68,7 @@ function powerFields(s, watts) {
 
 function messages(s) {
   return s.texts.map((x, k) => html`<div class="b-row b-cue">
-    <strong>${cueParts(x.t).join(':')}</strong><span class="grow">${x.msg}</span>
+    <strong>${cueTime(x.t)}</strong><span class="grow">${x.msg}</span>
     <button class="btn sm ghost" data-act="editCue" data-k="${k}">${tHtml('edit')}</button>
     <button class="btn sm ghost" data-act="uncue" data-k="${k}">${tHtml('bRemove')}</button>
     <span class="small b-cue-error">${cueError(x, s.duration)}</span></div>`);
@@ -78,11 +81,9 @@ function fields(b, j, watts) {
       <h3>${kind(s)}</h3><span class="grow"></span>
       ${number(t('bRepeat'), 'repeat', b.repeat, 1, 1000)}
     </div>
-    <span class="b-repeats small muted" ${b.repeat <= 1 && 'hidden'}>${tHtml('bRepeatHint')}</span>
+    ${repeatHint(b.repeat)}
     ${b.steps.length > 1 && html`<div class="b-row b-tabs">${b.steps.map((x, k) => html`<button data-act="step" data-j="${k}" class="btn sm ${k === j && 'primary'}">${k+1} · ${kind(x)}</button>`)}</div>`}
     <div class="b-fields">
-      ${number(t('bDuration') + ' · min', 'min', Math.floor(s.duration / 60), 0, 1440)}
-      ${number('s', 'sec', s.duration % 60, 0, 59)}
       ${number(s.cadenceLow ? s.cadenceLow + '–' + s.cadenceHigh + ' rpm' : t('cadence'), 'cadence', s.cadence, 1, 300)}
     </div>
     ${!['freeride','maxeffort'].includes(s.type) && html`<div class="b-targets">${powerFields(s, watts)}</div>`}
@@ -111,8 +112,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     <details><summary>${tHtml('details')}</summary><div class="b-extra"></div></details>
     <div class="b-chart"></div>
     <div class="b-messages">
-      <div class="b-row">${tool('cue', 'bCue', html`${IC.chat} ${tHtml('bCue')}`)}
-        <span class="small muted b-selected"></span></div>
+      <div class="b-row b-selected"></div>
       <div class="b-cues" aria-live="polite"></div>
     </div>
     <form class="b-compose" hidden></form>
@@ -144,38 +144,50 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   function compose(el) {
     const index = el.dataset.k ?? step().texts.length;
     const cue = step().texts[index];
-    const [min, sec] = cueParts(cue?.t ?? 0);
+    const offset = cue?.t ?? 0;
+    const min = String(Math.floor(offset / 60)).padStart(2, '0');
+    const sec = cueTime(offset).split(':').at(-1);
     showForm(true);
     form.dataset.index = index;
     mount(form, html`<label class="grow">${tHtml('bMessage')} · ${kind(step())}
-      <input type="text" name="message" value="${cue?.msg}" aria-label="${tText('bMessage')}" required></label>
+      <input type="text" name="message" value="${cue?.msg.replace(/\r\n?|\n/g, ' ')}" aria-label="${tText('bMessage')}" required></label>
       <fieldset class="b-row" aria-describedby="cue-error"><legend>${tHtml('bAt')}</legend>
         <label>${tHtml('bMinutes')}<input type="number" name="minutes" value="${min}" min="0" required></label>
         <label>${tHtml('bSeconds')}<input type="number" name="seconds" value="${sec}" min="0" step="any" required></label>
       </fieldset>
-      <button type="submit" class="btn primary" disabled>${tHtml(cue ? 'bApply' : 'bAdd')}</button>
-      <button type="button" class="btn" data-act="cancelCue">${tHtml('cancel')}</button>
+      <button type="button" class="btn" data-act="cancelCue" aria-keyshortcuts="Escape"
+        title="${tText('cancel')} (${tText('keyEscape')})">${tHtml('cancel')}</button>
+      <button type="submit" class="btn primary" data-act="applyCue" disabled>${tHtml(cue ? 'bApply' : 'bAdd')}</button>
       <span class="small b-cue-error" id="cue-error" role="status"></span>
-      ${current().repeat > 1 && html`<span class="b-repeats small muted">${tHtml('bRepeatHint')}</span>`}`);
-    if (cue) readCue();
+      ${repeatHint(current().repeat)}`);
+    if (cue) validateCueForm();
     form.elements.message.focus({ preventScroll: true });
     q('.b-overview').scrollIntoView({ block: 'center' });
   }
-  function readCue() {
+  function validateCueForm() {
     const { message, minutes, seconds } = form.elements;
     const cue = { t: minutes.valueAsNumber * 60 + seconds.valueAsNumber, msg: message.value };
-    const error = !minutes.validity.valid || !seconds.validity.valid || seconds.valueAsNumber >= 60
-      ? t('bCueTime') : cueError(cue, step().duration);
+    const badMinutes = !minutes.validity.valid;
+    const badSeconds = !seconds.validity.valid || seconds.valueAsNumber >= 60;
+    const tooLate = !badMinutes && !badSeconds && cue.t >= step().duration;
+    message.setAttribute('aria-invalid', String(!cue.msg.trim()));
+    minutes.setAttribute('aria-invalid', String(badMinutes || tooLate));
+    seconds.setAttribute('aria-invalid', String(badSeconds || tooLate));
+    const error = badMinutes || badSeconds ? t('bCueTime') : cueError(cue, step().duration);
     q('#cue-error').textContent = error;
-    form.querySelector('[type=submit]').disabled = !!error;
+    q('[data-act=applyCue]').disabled = !!error;
     if (!error) return cue;
   }
-  form.oninput = readCue;
+  form.oninput = validateCueForm;
   form.onsubmit = (e) => {
     e.preventDefault();
-    const cue = readCue();
+    const cue = validateCueForm();
     if (!cue) return;
     checkpoint();
+    // Keep imported line breaks when only the delay changed.
+    const { message } = form.elements;
+    const original = step().texts[form.dataset.index];
+    if (original && message.value === message.defaultValue) cue.msg = original.msg;
     step().texts[form.dataset.index] = cue;
     changed();
     closeCue();
@@ -231,16 +243,22 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       q('[data-field=name]').value = doc.name;
       mount(q('.b-properties'), fields(current(), j, watts));
       q('.b-messages').hidden = !current() || !form.hidden;
-      if (current()) drawMessages();
+      const s = current()?.steps[j];
+      mount(q('.b-selected'), s && html`<strong>${kind(s)}</strong>
+        ${number(t('bDuration') + ' · min', 'min', Math.floor(s.duration / 60), 0, 1440)}
+        ${number('s', 'sec', s.duration % 60, 0, 59)}
+        ${tool('cue', 'bCue', html`${IC.chat} ${tHtml('bCue')}`)}`);
+      if (s) drawMessages();
     }
     mount(q('.b-rows'), doc.blocks.map((b, n) => row(b, n, n === i)));
     tools();
     overview();
   }
   function drawMessages() {
-    const s = step();
-    q('.b-selected').textContent = kind(s) + ' · ' + fmtTime(s.duration);
-    mount(q('.b-cues'), messages(s));
+    const list = q('.b-cues');
+    mount(list, messages(step()));
+    const error = q('.b-cues .b-cue-error:not(:empty)');
+    if (error) list.scrollTop = error.offsetTop + error.offsetHeight - list.clientHeight;
   }
   function checkpoint() {
     undo.push(snapshot());
