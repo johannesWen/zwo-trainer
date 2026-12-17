@@ -106,22 +106,29 @@ export function renderBuilder(host, file) {
           if (!target || !active()) return;
           state.settings.zwoDir = target;
         }
-        if ((!source || copy) && target === library.root) {
-          const used = new Set((planById('My Workouts')?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
-          if (used.has(doc.name.toLowerCase())) {
-            let n = 2;
-            while (used.has(doc.name.toLowerCase() + ' (' + n + ')')) n++;
-            const name = doc.name + ' (' + n + ')';
-            if (!await confirmDialog(t('bExists'), name, t('bSaveAs')) || !active()) return;
-            doc.name = name;
+        let saved;
+        const update = source && !copy && target === root;
+        if (update) {
+          try {
+            saved = await invoke('save_workout', { root: target, document: doc, source });
+          } catch (e) {
+            if (!String(e).startsWith('Workout changed.')) throw e;
           }
         }
-        let saved;
-        try {
-          saved = await invoke('save_workout', { root: target, document: doc, source: copy ? null : source });
-        } catch (e) {
-          if (!String(e).startsWith('Workout changed.')) throw e;
-          if (!await confirmDialog(t('bChanged'), t('bConflict'), t('bSaveAs')) || !active()) return;
+        if (!saved) {
+          // A folder pick or an external edit can make the displayed library stale.
+          const current = await api.library();
+          if (!active()) return;
+          const folder = current.plans.find((p) => p.id === 'My Workouts');
+          const used = new Set((folder?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
+          let name = doc.name;
+          for (let n = 2; used.has(name.toLowerCase()); n++) name = doc.name + ' (' + n + ')';
+          if (update || name !== doc.name) {
+            const heading = t(update ? 'bChanged' : 'bExists');
+            const message = update ? t('bConflict', { name }) : name;
+            if (!await confirmDialog(heading, message, t('bSaveAs')) || !active()) return;
+            doc.name = name;
+          }
           saved = await invoke('save_workout', { root: target, document: doc, source: null });
         }
         if (!active()) return;
@@ -135,8 +142,8 @@ export function renderBuilder(host, file) {
         history.replaceState(null, '', '#/');
         await loadLibrary();
         if (state.id !== id) return;
-        if (ride) await startRide(saved, null);
-        else toast(t('savedFile', { file: saved }));
+        if (ride) await startRide(saved.file, null, saved.workout);
+        else toast(t('savedFile', { file: saved.file }));
       },
     });
     window.scrollTo(0, 0);

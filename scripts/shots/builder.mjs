@@ -228,6 +228,60 @@ async function checkMessages(browser, base) {
   await context.close();
 }
 
+async function checkSaving(browser, base) {
+  const { page, context, errors } = await newShotPage(browser, { base, theme: 'light', fixture: loadFixture(),
+    viewport: [1400, 900], tweakRider: (p) => Object.assign(p.settings, { mode: 'workouts', ftp: 250 }),
+  });
+  page.setDefaultTimeout(5000);
+  const s = helpers(page, base, 'light');
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  const name = page.getByRole('textbox', { name: 'Name' });
+  const title = 'Golden Zone: Sweet Spot 3x10min';
+  await s.open('#/builder');
+  await click('+ Start blank');
+  await name.fill(title);
+  await click('+ Steady state');
+  await page.getByRole('spinbutton', { name: 'Power · % FTP' }).fill('90');
+  await click('Save');
+  await click('More actions');
+  await click('Edit');
+  const dialog = page.getByRole('dialog');
+  const confirm = () => dialog.getByRole('button', { name: 'Save a copy' }).click();
+  await click('Save a copy');
+  await dialog.getByText(title + ' (2)').waitFor();
+  await confirm();
+  await page.getByText(title + ' (2)', { exact: true }).filter({ visible: true }).waitFor();
+  await page.locator('.wrow').filter({ has: page.getByText(title, { exact: true }) })
+    .getByRole('button', { name: 'More actions' }).click();
+  await click('Edit');
+  assert.equal(await name.inputValue(), title);
+  // Another app replaces the file as soon as the save succeeds.
+  await page.evaluate(() => {
+    const { invoke } = window.__TAURI__.core;
+    window.__TAURI__.core.invoke = async (cmd, args) => {
+      if (cmd === 'save_workout' && args.source) throw 'Workout changed. Save a copy.';
+      const result = await invoke(cmd, args);
+      if (cmd === 'load_workout') Object.assign(result.workout.segments[0], { p0: 0.4, p1: 0.4 });
+      return result;
+    };
+  });
+  await click('▶ Save and ride');
+  await dialog.getByText('Workout changed outside the editor').waitFor();
+  await dialog.getByText(title + ' (3)', { exact: false }).waitFor();
+  await click('Cancel');
+  assert.equal(await name.inputValue(), title);
+  assert.equal(await page.evaluate(() => window.__shots.ride.target), null);
+  await click('▶ Save and ride');
+  await confirm();
+  await page.getByRole('heading', { name: title + ' (3)' }).waitFor();
+  await page.locator('#btn-play').click();
+  await s.tick(1200);
+  assert.equal(await page.evaluate(() => window.__shots.ride.target), 225);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
+  await context.close();
+}
+
 async function checkSidebar(s) {
   const { page } = s;
   const side = page.locator('.wk-side');
@@ -273,6 +327,7 @@ async function checkSidebar(s) {
 const server = await startServer();
 const browser = await loadPlaywright('scripts/shots/builder.mjs').chromium.launch();
 try {
+  await checkSaving(browser, server.base);
   await checkMessages(browser, server.base);
   await checkPowerUnits(browser, server.base);
   for (const language of ['en', 'de', 'fr']) {
@@ -403,6 +458,23 @@ try {
       await s.click('.b-head [data-act=back]');
       await act('create-workout');
     }
+    await act('resume');
+    assert.equal(await field('name').inputValue(), name);
+    if (language === 'fr') {
+      await page.evaluate(() => { window.__shots.folder = null; });
+      await act('saveRide');
+      assert.equal(await field('name').inputValue(), name);
+      await page.evaluate(() => { delete window.__shots.folder; });
+    }
+    await page.evaluate(() => { window.__shots.saveError = 'Cannot create hard link. Operation unsupported.'; });
+    await act('saveRide');
+    const retry = { en: 'try again', de: 'erneut', fr: 'réessayez' }[language];
+    await page.locator('#toast').filter({ hasText: retry }).waitFor();
+    assert.ok(await page.locator('#ride').isHidden());
+    assert.equal(await page.evaluate(() => window.__shots.ride.target), null);
+    await page.evaluate(() => { window.__shots.saveError = null; });
+    await s.click('.b-head [data-act=back]');
+    await act('create-workout');
     await act('resume');
     assert.equal(await field('name').inputValue(), name);
     await s.click('.b-head [data-act=save]');

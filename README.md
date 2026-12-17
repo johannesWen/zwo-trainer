@@ -164,9 +164,13 @@ Duration, estimated TSS, intensity factor and average power appear above the cha
 
 Use Ctrl (Command on Mac) with Z / Shift+Z to undo / redo, C / V to copy / paste blocks outside text fields, D to duplicate and S to save. One local draft per rider is available under **Create workout → Resume editing**. Generator preferences follow the rider through profile sync. Drafts stay in local webview storage. You can sync the workouts folder separately.
 
-**Save** writes a regular `.zwo` to **My Workouts** inside the selected workouts folder. Riders using this folder share the files. If the folder is missing, choose one when saving. **Save and ride** also opens the usual ride screen. Pedal or press Space to start. An ordinary ride does not advance a plan.
+**Save** writes a standard `.zwo` to **My Workouts** inside the selected workouts folder. Riders using this folder share the files. Repetitions become individual steps for other apps. The editor restores your groups, targets, cadence and messages when you reopen the file. The workout keeps its full title and punctuation even if the filename needs shortening or different characters.
 
-Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If the file changed externally, save a copy. Built-in FTP tests remain separate.
+Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If another app changed the file, you can save a copy. If the new title is taken, confirm the suggested number, such as **Golden Zone: Sweet Spot 3x10min (2)**, or cancel to choose another name.
+
+If the workouts folder is missing, choose one when saving. If you cancel or the save fails, your draft stays available. For a hard-link error, choose a writable local folder with hard-link support under **Settings → App**, then resume the draft and retry.
+
+**Save and ride** opens the ride screen with the exact workout you saved. Pedal or press Space to start. An ordinary ride does not advance a plan. Built-in FTP tests remain separate.
 
 ---
 

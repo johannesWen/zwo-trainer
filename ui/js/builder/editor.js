@@ -322,7 +322,10 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     busy = true;
     host.inert = true;
     try { await save({ ...doc, name: doc.name.trim() }, el.dataset.act === 'saveRide', el.dataset.act === 'saveAs'); }
-    catch (e) { toast(t('couldNotSave', { e })); }
+    catch (e) {
+      if (String(e).startsWith('Cannot create hard link.')) e = t('bHardLink');
+      toast(t('couldNotSave', { e }));
+    }
     finally { busy = false; host.inert = false; }
   }
   const units = q('#b-unit');

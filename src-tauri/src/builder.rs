@@ -5,7 +5,7 @@ use sha1::{Digest, Sha1};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 const FOLDER: &str = "My Workouts";
@@ -67,6 +67,12 @@ pub struct Source {
 pub struct Editor {
     document: Document,
     source: Source,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Saved {
+    pub file: String,
+    pub workout: zwo::Workout,
 }
 
 fn escape(s: &str) -> String {
@@ -184,15 +190,33 @@ pub fn marked(file: &str, xml: &str) -> bool {
     file.starts_with("My Workouts/") && file.matches('/').count() == 1 && xml.starts_with(MARK)
 }
 
-pub fn editor(file: &str, xml: &str) -> Option<Editor> {
-    if !marked(file, xml) {
+fn local_folder(root: &Path, dir: &Path) -> bool {
+    dir.symlink_metadata().is_ok_and(|m| m.is_dir())
+        && root.canonicalize().is_ok_and(|root| {
+            dir.canonicalize()
+                .is_ok_and(|path| path == root.join(FOLDER))
+        })
+}
+
+fn source_path(root: &Path, file: &str) -> Option<PathBuf> {
+    let leaf = file.strip_prefix("My Workouts/")?;
+    if leaf.contains(['/', '\\', ':']) || !leaf.ends_with(".zwo") {
         return None;
     }
+    let path = library::inside_root(root, file).ok()?;
+    (local_folder(root, path.parent()?) && path.symlink_metadata().is_ok_and(|m| m.is_file()))
+        .then_some(path)
+}
+
+fn decode(xml: &str) -> Option<Document> {
     let meta = xml.strip_prefix(MARK)?.split_once(" -->")?.0;
     let document = serde_json::from_str(meta).ok()?;
-    if encode(&document).ok()? != xml {
-        return None;
-    }
+    (encode(&document).ok()? == xml).then_some(document)
+}
+
+pub fn editor(root: &Path, file: &str, xml: &str) -> Option<Editor> {
+    let document = decode(xml)?;
+    source_path(root, file)?;
     Some(Editor {
         document,
         source: Source {
@@ -227,11 +251,11 @@ fn filename(name: &str) -> String {
     stem
 }
 
-pub fn save(root: &Path, doc: Document, source: Option<Source>) -> Result<String, String> {
+pub fn save(root: &Path, doc: Document, source: Option<Source>) -> Result<Saved, String> {
     static WRITER: Mutex<()> = Mutex::new(());
     let xml = encode(&doc)?;
     roxmltree::Document::parse(&xml).map_err(|_| INVALID)?;
-    zwo::parse(&xml)?;
+    let workout = zwo::parse(&xml)?;
     let _lock = WRITER.lock().map_err(|_| "Cannot save workout.")?;
     let dir = library::inside_root(root, FOLDER)?;
     if let Err(e) = fs::create_dir(&dir) {
@@ -239,10 +263,7 @@ pub fn save(root: &Path, doc: Document, source: Option<Source>) -> Result<String
             return Err(e.to_string());
         }
     }
-    if !dir.symlink_metadata().is_ok_and(|m| m.is_dir())
-        || dir.canonicalize().ok().as_deref().and_then(Path::parent)
-            != Some(root.canonicalize().map_err(|e| e.to_string())?.as_path())
-    {
+    if !local_folder(root, &dir) {
         return Err("Choose a local My Workouts folder without links.".into());
     }
     let tmp = dir.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
@@ -253,16 +274,9 @@ pub fn save(root: &Path, doc: Document, source: Option<Source>) -> Result<String
             .map_err(|e| e.to_string())?;
         drop(f);
         if let Some(old) = source {
-            let leaf = old.file.strip_prefix("My Workouts/").ok_or(CHANGED)?;
-            if leaf.contains(['/', '\\', ':']) || !leaf.ends_with(".zwo") {
-                return Err(CHANGED.into());
-            }
-            let path = library::inside_root(root, &old.file)?;
-            if !path.symlink_metadata().is_ok_and(|m| m.is_file()) {
-                return Err(CHANGED.into());
-            }
+            let path = source_path(root, &old.file).ok_or(CHANGED)?;
             let current = library::read_workout(&path).map_err(|_| CHANGED)?;
-            if revision(&current) != old.revision || editor(&old.file, &current).is_none() {
+            if revision(&current) != old.revision || decode(&current).is_none() {
                 return Err(CHANGED.into());
             }
             fs::rename(&tmp, path).map_err(|e| e.to_string())?;
@@ -279,14 +293,16 @@ pub fn save(root: &Path, doc: Document, source: Option<Source>) -> Result<String
             match fs::hard_link(&tmp, dir.join(&leaf)) {
                 Ok(()) => return Ok(format!("{FOLDER}/{leaf}")),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(format!(
+                    "Cannot create hard link. Choose a writable local folder and try again. {e}"
+                )),
             }
         }
         unreachable!()
     };
     let result = publish();
     let _ = fs::remove_file(tmp);
-    result
+    result.map(|file| Saved { file, workout })
 }
 
 #[cfg(test)]
@@ -306,25 +322,70 @@ mod tests {
     fn roundtrip_copy_and_conflict() {
         let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         fs::create_dir(&root).unwrap();
-        let file = save(&root, sample(), None).unwrap();
-        assert_ne!(file, save(&root, sample(), None).unwrap());
+        let saved = save(&root, sample(), None).unwrap();
+        let file = saved.file;
+        assert_ne!(file, save(&root, sample(), None).unwrap().file);
         let w = library::load(&root, &file).unwrap();
+        assert_eq!(json!(saved.workout), json!(w.workout));
+        assert_eq!(w.workout.name, "A -- <B> & C");
+        assert_eq!(w.workout.segments.len(), 4);
         assert_eq!(w.workout.duration, 180);
+        assert_eq!(w.workout.segments[2].p1, Some(0.9));
+        assert_eq!(w.workout.segments[2].cadence, Some(90));
+        assert_eq!(w.workout.segments[2].texts[0].t, 5.0);
         assert_eq!(w.workout.segments[2].texts[0].msg, "A--B \"<&>");
         let edit = w.editor.unwrap();
-        assert_eq!(edit.document.blocks[0].repeat, 2);
+        assert_eq!(json!(edit.document), json!(sample()));
         let mut d = edit.document;
         d.name = "Updated".into();
-        assert_eq!(save(&root, d, Some(edit.source)).unwrap(), file);
+        assert_eq!(save(&root, d, Some(edit.source)).unwrap().file, file);
         let old = library::load(&root, &file).unwrap().editor.unwrap();
+        assert_eq!(old.document.name, "Updated");
         let path = root.join(&file);
         let modified = fs::read_to_string(&path)
             .unwrap()
             .replace("Duration=\"60", "Duration=\"61");
         fs::write(&path, &modified).unwrap();
         assert!(library::load(&root, &file).unwrap().editor.is_none());
-        assert_eq!(save(&root, sample(), Some(old.source)).unwrap_err(), CHANGED);
+        assert_eq!(
+            save(&root, sample(), Some(old.source)).unwrap_err(),
+            CHANGED
+        );
         assert_eq!(fs::read_to_string(&path).unwrap(), modified);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn colliding_filenames_preserve_the_original_and_full_title() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let dir = root.join(FOLDER);
+        fs::create_dir_all(&dir).unwrap();
+        let stem = format!("Café_{}", "🚲".repeat(50));
+        let original = dir.join(format!("{stem}.zwo"));
+        fs::write(&original, b"Another app's file").unwrap();
+        let mut doc = sample();
+        let title = format!("Café:{} / <fast> & \"slow\"", "🚲".repeat(50));
+        doc.name = title.clone();
+        let saved = save(&root, doc, None).unwrap();
+        assert_eq!(saved.file, format!("My Workouts/{stem} (2).zwo"));
+        assert_eq!(
+            library::load(&root, &saved.file).unwrap().workout.name,
+            title
+        );
+        assert_eq!(fs::read(original).unwrap(), b"Another app's file");
+        assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn precise_watt_targets_reopen_in_the_editor() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir(&root).unwrap();
+        let mut doc = sample();
+        doc.blocks[0].steps[0].p0 = Some(5.0 / 265.0);
+        let saved = save(&root, doc, None).unwrap();
+        let edit = library::load(&root, &saved.file).unwrap().editor.unwrap();
+        assert_eq!(edit.document.blocks[0].steps[0].p0, Some(5.0 / 265.0));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -343,10 +404,14 @@ mod tests {
     fn only_a_current_builder_file_can_be_replaced() {
         let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         fs::create_dir(&root).unwrap();
-        let file = save(&root, sample(), None).unwrap();
+        let file = save(&root, sample(), None).unwrap().file;
         let mut source = library::load(&root, &file).unwrap().editor.unwrap().source;
         let xml = fs::read_to_string(root.join(&file)).unwrap();
         fs::write(root.join("original.zwo"), &xml).unwrap();
+        let nested = r"My Workouts/sub\original.zwo";
+        fs::create_dir(root.join(FOLDER).join("sub")).unwrap();
+        fs::write(root.join(nested), &xml).unwrap();
+        assert!(library::load(&root, nested).unwrap().editor.is_none());
         source.file = "My Workouts/../original.zwo".into();
         assert_eq!(save(&root, sample(), Some(source)).unwrap_err(), CHANGED);
         let source = library::load(&root, &file).unwrap().editor.unwrap().source;
@@ -356,6 +421,34 @@ mod tests {
         fs::write(root.join(&file), &updated).unwrap();
         assert_eq!(save(&root, sample(), Some(source)).unwrap_err(), CHANGED);
         assert_eq!(fs::read_to_string(root.join(file)).unwrap(), updated);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn linked_workout_is_copy_only_even_when_the_bytes_match() {
+        #[cfg(unix)]
+        use std::os::unix::fs::symlink;
+        #[cfg(windows)]
+        use std::os::windows::fs::symlink_file as symlink;
+
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir(&root).unwrap();
+        let file = save(&root, sample(), None).unwrap().file;
+        let source = library::load(&root, &file).unwrap().editor.unwrap().source;
+        let original = root.join("original.zwo");
+        fs::rename(root.join(&file), &original).unwrap();
+        let xml = fs::read(&original).unwrap();
+        let link = symlink(&original, root.join(&file));
+        #[cfg(windows)]
+        if link.as_ref().is_err_and(|e| e.raw_os_error() == Some(1314)) {
+            fs::remove_dir_all(root).unwrap();
+            return; // Windows without permission to create symlinks.
+        }
+        link.unwrap();
+        assert!(library::load(&root, &file).unwrap().editor.is_none());
+        assert_eq!(save(&root, sample(), Some(source)).unwrap_err(), CHANGED);
+        assert!(root.join(&file).is_symlink());
+        assert_eq!(fs::read(original).unwrap(), xml);
         fs::remove_dir_all(root).unwrap();
     }
 
