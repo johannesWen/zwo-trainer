@@ -38,6 +38,23 @@ test('a mixed library set keeps its effort summary, excluding the warm-up and re
   assert.match(variants(options)[0].name, /^.+: Sweet Spot 3 efforts, 20min$/);
 });
 
+test('library titles count exact efforts and preserve seconds in mixed sets', () => {
+  for (const [id, durMin, label] of [
+    [1985, 35, 'Tempo 2 efforts, 19min45s'],
+    [1091, 35, 'Tempo 8x1min10s'],
+    [36, 80, 'Threshold 6 efforts, 29min15s'],
+    [123, 60, 'VO2max 12x40s'],
+    [1565, 90, 'Anaerobic 15x30s'],
+    [1430, 95, 'Sprint 5x15s'],
+  ]) {
+    const entry = data.library[id];
+    const input = { category: entry.primary, durMin, seed: 48, ftp: 250, weight: 75 };
+    const [option] = buildSingle(input, { library: [entry], rules: data.rules });
+    assert.equal(option.source.id, id);
+    assert.ok(variants([option])[0].name.endsWith(': ' + label), option.label);
+  }
+});
+
 test('duplicate segments appear once, distinct workouts with a colliding name keep their main set', () => {
   const [base] = buildSingle({ category: 'sweetspot', source: 'composed', durMin: 30, seed: 1 }, data);
   const duplicate = { ...base, seed: 234 };

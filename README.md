@@ -143,7 +143,7 @@ Deleting goes to the system Trash (Recycle Bin on Windows), so it can be restore
 Choose **Workouts → + Create workout**. You can also create your first workout from the empty library.
 
 - **Generate** a session of 30–180 minutes in five-minute steps. Pick a training type or let the builder choose. Under **Advanced**, set a goal, rider type, experience, focus areas and cadence drills. The weekly hours estimate uses the actual time ridden in the last six weeks. Adjust it to include other riding. Compare up to three distinct suggestions, ask for new ones or select one to edit.
-  Each suggestion has an English series name and a description of its main set. For example, **Golden Zone: Sweet Spot 3x10min** has three ten-minute efforts. Endurance and recovery titles include the total ride time. You can rename the workout in the editor. Editing intervals or changing the app language keeps your title.
+  Each suggestion has an English series name and a description of its main set. For example, **Golden Zone: Sweet Spot 3x10min** has three ten-minute efforts. Mixed sets can show total work time, such as **Tempo 2 efforts, 19min45s**. Endurance and recovery titles include the total ride time. You can rename the workout in the editor. Editing intervals or changing the app language keeps your title.
 - **Start blank** and add warm-up, steady, interval, ramp, recovery, free ride and cool-down blocks.
 - **Use a template** or choose **⋯ → Edit a copy** on a library workout. Only supported steps, cadence targets and messages carry over. The original and any plan progress stay intact.
 

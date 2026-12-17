@@ -6,6 +6,7 @@ The desktop app adapts the single-session generator and data from [SteffenR’s 
 
 - In `ui/js/builder/engine`, `single.js` combines the single-session generation and athlete model from `src/engine/plan.js` with the library/composition selection in `workout.js`.
 - `naming.js` adapts the English series names and single-workout titles from `src/engine/naming.js`. The generator supplies the main-set description after fitting the intervals to the requested duration. Endurance and recovery titles also include total minutes. After dropping duplicate segment sequences, the builder resolves title collisions within a batch by choosing another series for the same category. The selected title becomes ordinary editable text.
+- `library.js` detects efforts using the power threshold for each category. Repeats must match to the second and account for at least 60% of the work time. Other mixed sets show the exact total effort time.
 - `blocks.js`, `rng.js`, `library.js` and `compose.js` are adapted from the corresponding engine files. Keep the short-session formats, sub-minute filler, explicit focus priority and opt-in endurance cadence changes when refreshing. `metrics.js` contains only timeline, effort detection and normalized power helpers from `src/core/zwo.js`. The Rust reader remains the only XML parser.
 - `data.json` loads from the app origin on first generation. It contains numeric power structures, category information and work dose anchors. The generation logic does not need workout titles, descriptions, plan names or the source archive.
 
