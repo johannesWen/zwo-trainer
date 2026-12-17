@@ -4,6 +4,11 @@ import { loadPlaywright, loadFixture, helpers, newShotPage, startServer } from '
 
 const aligned = (a, b) => assert.ok(Math.abs(a - b) <= 1, `Misaligned: ${a} vs ${b}`);
 
+async function showSuggestions(s) {
+  await s.click('[data-act=generate]');
+  await s.wait('[data-act=use]');
+}
+
 async function checkKeyboard(s) {
   const { page } = s;
   const focused = () => page.evaluate(() => {
@@ -105,20 +110,25 @@ try {
     await s.click('.b-head [data-act=back]');
     await s.click('[data-act=create-workout]');
     if (language === 'en' && theme === 'light') {
+      let pending;
       await page.route('**/engine/data.json', async (route) => {
+        pending = await page.locator('[data-act=generate]').evaluate((el) => {
+          const { opacity, cursor } = getComputedStyle(el);
+          return { focused: el.matches(':focus'), opacity, cursor };
+        });
         await page.fill('[name=durMin]', '65');
         await route.continue();
       });
       await s.click('[data-act=generate]');
       await s.wait('[data-act=generate]:enabled:not([aria-disabled=true])');
+      assert.deepEqual(pending, { focused: true, opacity: '0.45', cursor: 'not-allowed' });
       assert.equal(await page.inputValue('[name=durMin]'), '65');
       assert.equal(await page.locator('[data-act=use]').count(), 0, 'stale results after changing duration while loading');
     }
     if (language === 'de' && theme === 'dark') {
       await checkKeyboard(s);
     } else {
-      await s.click('[data-act=generate]');
-      await s.wait('[data-act=use]');
+      await showSuggestions(s);
       await checkCards(page, 3);
     }
     // Stress each line independently of the generator's naming vocabulary.
@@ -147,15 +157,14 @@ try {
       ]) {
         await edit();
         assert.equal(await page.locator('[data-act=use]').count(), 0);
-        await s.click('[data-act=generate]');
-        await s.wait('[data-act=use]');
+        await showSuggestions(s);
       }
     }
     for (const [category, count] of [['sweetspot', 2], ['recovery', 1]]) {
       await page.fill('[name=durMin]', '30');
       await page.selectOption('[name=category]', category);
       assert.equal(await page.locator('[data-act=use]').count(), 0);
-      await s.click('[data-act=generate]');
+      await showSuggestions(s);
       await checkCards(page, count);
     }
     assert.deepEqual(errors, []);
