@@ -108,7 +108,7 @@ async function checkMissingFolder(ui) {
   assert.equal(await name.inputValue(), 'Variation');
   await page.evaluate(() => { Object.assign(window.__shots, { folder: '/other', saveError: 'Disk full' }); });
   await click('Save');
-  assert.equal(await page.locator('#toast').innerText(), 'Could not save: Disk full');
+  assert.equal(await page.locator('#toast').innerText(), 'Could not save: Disk full — Check free space and folder permissions, then try again.');
   await page.evaluate(() => { Object.assign(window.__shots, { folder: null, saveError: null }); });
   await click('Back');
   await click(/Create workout/);
@@ -792,6 +792,16 @@ try {
     await field('name').fill(name);
     await s.click('.b-head [data-act=save]');
     await page.waitForSelector('.wrow[data-file^="My Workouts/"]');
+    const [group, entry] = {
+      en: ['Custom Workouts', 'My Workouts'],
+      de: ['Eigene Workouts', 'Meine Workouts'],
+      fr: ['Séances personnalisées', 'Mes séances'],
+    }[language];
+    const side = page.getByRole('complementary');
+    assert.ok(await side.getByRole('button', { name: group, expanded: true }).isVisible());
+    assert.ok(await side.getByRole('button', { name: entry + ' 1', exact: true }).isVisible());
+    assert.ok(await page.getByRole('heading', { name: entry, exact: true }).isVisible());
+    await checkWidth();
     await s.click('.wrow[data-file^="My Workouts/"] .more');
     await act('build');
     await page.waitForSelector('[data-act=saveAs]');
