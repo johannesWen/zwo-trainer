@@ -16,9 +16,15 @@ const disabled = (v) => v && 'disabled';
 const tool = (action, key, icon, off) => html`<button class="btn ghost sm" data-act="${action}"
   title="${tText(key)}" aria-label="${tText(key)}" ${disabled(off)}>${icon ?? tHtml(key)}</button>`;
 
+function powerValue(p, asWatts) {
+  if (!Number.isFinite(p)) return null;
+  return asWatts ? Math.round(p * ftp()) : round(p * 100);
+}
+
 function powerText(p, asWatts = false) {
-  if (!Number.isFinite(p)) return '—';
-  return asWatts ? Math.round(p * ftp()) + ' W' : pct(round(p * 100));
+  const value = powerValue(p, asWatts);
+  if (value == null) return '—';
+  return asWatts ? value + ' W' : pct(value);
 }
 
 function row(b, i, selected) {
@@ -39,8 +45,8 @@ const number = (label, key, value, min, max, step = 1) => html`<label>${label}
 
 function powerFields(s, watts) {
   const power = (k, name) => html`<div class="b-fields">
-    ${watts ? number(name + ' · W', k, s[k] == null ? null : Math.round(s[k] * ftp()), 0, ftp() * 5)
-      : number(name + ' · % FTP', k, s[k] == null ? null : round(s[k] * 100), 0, 500, 'any')}
+    ${watts ? number(name + ' · W', k, powerValue(s[k], true), 0, ftp() * 5)
+      : number(name + ' · % FTP', k, powerValue(s[k], false), 0, 500, 'any')}
     <label>${name} · ${watts ? '% FTP' : 'W'}<output data-for="${k}">${powerText(s[k], !watts)}</output></label>
     </div>`;
   return html`${power('p0', t(isRamp(s) ? 'bStart' : 'colPower'))}
@@ -95,8 +101,8 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   </div>
   <div class="b-row b-add">${Object.keys(types).filter((key) => key !== 'maxeffort').map((key) => html`<button class="btn sm" data-act="add" data-type="${key}">+ ${tHtml(types[key])}</button>`)}
     <span class="grow"></span>
-    ${segCtl('b-unit', [['percent', '% FTP', { 'data-act': 'unit' }], ['watts', t('watts'), { 'data-act': 'unit' }]],
-      watts ? 'watts' : 'percent', { label: t('bPowerUnit') })}
+    ${segCtl('b-unit', [['percent', '% FTP', { 'data-act': 'unit' }], ['watts', tHtml('watts'), { 'data-act': 'unit' }]],
+      watts ? 'watts' : 'percent', { label: tText('bPowerUnit') })}
   </div>
   <div class="b-grid">
     <section class="card b-list"><div class="b-row b-tools"></div><div class="b-rows"></div></section>
