@@ -25,7 +25,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length 
 const EFFORT_FLOOR = { tempo: 0.8, sweetspot: 0.86, threshold: 0.9, vo2max: 1.06, anaerobic: 1.2, sprint: 1.5 };
 
 function mainEfforts(main, category) {
-  const { power } = toTimeline(toSegments(main));
+  const power = toTimeline(toSegments(main));
   const efforts = detectEfforts(power, EFFORT_FLOOR[category]);
   if (category === 'anaerobic') return efforts.filter((e) => e.dur >= 15);
   if (category === 'sprint') return efforts.filter((e) => e.dur <= 30);

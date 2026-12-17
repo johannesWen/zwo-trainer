@@ -26,7 +26,7 @@ export const fr = {
   bConflict: 'Enregistrez une copie sous le nom « {name} » pour conserver les deux versions.',
   bHardLink: 'Choisissez un dossier accessible en écriture qui accepte les liens physiques, puis réessayez.',
   bRetry: '{e} — Vérifiez l’espace disponible et les droits d’accès au dossier, puis réessayez.',
-  bRecovery: 'Impossible de restaurer la séance d’origine',
+  bRestoreFailed: 'Impossible de restaurer la séance d’origine',
   bRecoverAt: 'Enregistrez vos modifications dans une copie. Vous pouvez récupérer l’original dans {path}',
   bExists: 'Nom déjà utilisé. Enregistrer une copie ?',
   bSaveAs: 'Enregistrer une copie',

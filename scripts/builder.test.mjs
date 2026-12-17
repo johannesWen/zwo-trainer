@@ -111,6 +111,11 @@ test('existing intervals with distinct messages stay distinct when copied', () =
   assert.deepEqual(copy.segments.map((s) => s.texts), segments.map((s) => s.texts));
 });
 
+test('free ride estimates average, normalized and peak power at 60% of FTP', () => {
+  const { avg, np, peak } = stats(expand([newBlock('freeride')]), 250);
+  assert.deepEqual({ avg, np, peak }, { avg: 150, np: 150, peak: 150 });
+});
+
 test('power uses the current FTP and history counts actual seconds in six weeks', () => {
   const w = expand([newBlock('steady')]);
   assert.deepEqual(stats(w, 200), { avg: 150, peak: 150, np: 150, kj: 45, tss: 5, intensity: .75 });

@@ -173,6 +173,21 @@ async function checkPlanCopy({ page, s, click, name }) {
   assert.match(await page.getByRole('dialog').innerText(), /Other XML details may be lost/);
   await click('Edit a copy');
   assert.equal(await name.inputValue(), 'Aerobic Foundation (copy)');
+  // A loose file has taken the next name since the editor opened.
+  await page.evaluate(() => {
+    const { invoke } = window.__TAURI__.core;
+    window.__TAURI__.core.invoke = async (cmd, args) => {
+      const result = await invoke(cmd, args);
+      if (cmd !== 'scan_library') return result;
+      window.__TAURI__.core.invoke = invoke;
+      const loose = { ...result.plans[0].workouts[0], file: 'ride.zwo', name: 'Aerobic Foundation (2)', title: 'ride' };
+      return { ...result, singles: [...result.singles, loose] };
+    };
+  });
+  await name.fill('Aerobic Foundation');
+  await click('Save');
+  assert.ok(await page.getByRole('dialog').getByText('Aerobic Foundation (3)', { exact: true }).isVisible());
+  await click('Cancel');
   await name.fill('Shorter');
   await click('Save');
   await s.click('[data-mode=plans]');
@@ -229,7 +244,28 @@ async function checkPowerUnits(browser, base) {
   await click('+ Ramp');
   const field = (name) => page.getByRole('spinbutton', { name, exact: true });
   const save = page.getByRole('button', { name: 'Save', exact: true });
+  const mac = await page.locator('html').getAttribute('data-os') === 'mac';
+  for (const [action, keys] of Object.entries({
+    Undo: ['Z'], Redo: ['Shift+Z', 'Y'], Copy: ['C'], Paste: ['V'], Duplicate: ['D'], Save: ['S'],
+  })) {
+    const control = page.getByRole('button', { name: action, exact: true });
+    const title = await control.getAttribute('title');
+    const shortcuts = await control.getAttribute('aria-keyshortcuts');
+    for (const key of keys) {
+      assert.ok(title?.includes(mac ? '⌘' + (key === 'Shift+Z' ? '⇧Z' : key) : 'Ctrl+' + key), action);
+      assert.ok(shortcuts?.split(' ').includes((mac ? 'Meta+' : 'Control+') + key), action);
+    }
+  }
   const start = field('Start · W'), end = field('End · W');
+  const cadence = field('Cadence');
+  for (const [from, key, to] of [
+    [93, 'ArrowUp', 98], [93, 'ArrowDown', 88], [93, 'Shift+ArrowUp', 94],
+    [3, 'ArrowDown', 1], [298, 'ArrowUp', 300],
+  ]) {
+    await cadence.fill(String(from));
+    await cadence.press(key);
+    assert.equal(await cadence.inputValue(), String(to));
+  }
   await start.fill('0');
   await end.fill('1250');
   assert.ok(await save.isEnabled());
@@ -540,6 +576,11 @@ async function checkSaving(browser, base, language) {
   await page.evaluate((path) => { window.__shots.error = 'Original workout kept at ' + path; }, recovery);
   await act('saveRide');
   await dialog.getByText(recovery, { exact: false }).waitFor();
+  assert.equal(await dialog.getByRole('heading').innerText(), {
+    en: 'Could not restore the original workout',
+    de: 'Das ursprüngliche Workout konnte nicht wiederhergestellt werden',
+    fr: 'Impossible de restaurer la séance d’origine',
+  }[language]);
   assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await dialog.getByRole('button', { name: 'OK' }).click();
   assert.equal(await name.inputValue(), title);
@@ -639,6 +680,11 @@ try {
     });
     const s = helpers(page, server.base, theme);
     let dataRequests = 0;
+    await context.route((url) => !url.href.startsWith(server.base), (route) => {
+      errors.push('External request: ' + route.request().url());
+      return route.abort();
+    });
+    const checkMock = async () => assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
     page.on('request', (req) => { if (req.url().endsWith('/engine/data.json')) dataRequests++; });
     page.setDefaultTimeout(5000);
     const act = (a) => s.click('[data-act="' + a + '"]');
@@ -763,6 +809,7 @@ try {
     await act('blank');
     assert.match(await page.getByRole('dialog').innerText(), replace);
     await s.key('Escape');
+    await checkMock();
     // On restart the first read fails, then storage recovers before the rider starts a new workout.
     await s.open();
     await page.evaluate(() => {
@@ -776,6 +823,7 @@ try {
     await act('blank');
     assert.match(await page.getByRole('dialog').innerText(), unreadable);
     await s.key('Escape');
+    await checkMock();
     await page.reload();
     await act('resume');
     assert.equal(await field('name').inputValue(), name);
@@ -801,6 +849,7 @@ try {
     assert.ok(await side.getByRole('button', { name: group, expanded: true }).isVisible());
     assert.ok(await side.getByRole('button', { name: entry + ' 1', exact: true }).isVisible());
     assert.ok(await page.getByRole('heading', { name: entry, exact: true }).isVisible());
+    assert.ok(await page.getByText(name, { exact: true }).isVisible());
     await checkWidth();
     await s.click('.wrow[data-file^="My Workouts/"] .more');
     await act('build');
@@ -811,9 +860,13 @@ try {
     await page.waitForSelector('#btn-play');
     await s.click('#btn-play');
     await s.tick(1200);
-    assert.ok(await page.evaluate(() => window.__shots.calls.includes('trainer_set_power')));
+    await s.key('ArrowRight'); // Skip the warm-up to the edited interval.
+    assert.equal(await page.locator('#s-tw').innerText(), '265 W');
+    assert.equal(await page.evaluate(() => window.__shots.ride.target), 265);
+    await s.tick(10_000);
+    assert.ok(await page.getByText('A -- B <&>', { exact: true }).isVisible());
     assert.deepEqual(errors, []);
-    assert.deepEqual(await page.evaluate(() => window.__shots.unknown), []);
+    await checkMock();
     await context.close();
     console.log(language, theme, 'ok');
   }

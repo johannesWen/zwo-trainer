@@ -146,7 +146,7 @@
   & output { padding-block: 9px; color: var(--text); font-size: var(--fs-md); }
   & .b-targets { display: contents; }
 }
-.b-properties .b-row, .b-selected {
+.b-properties .b-row, .b-row.b-selected {
   & label { display: flex; align-items: center; gap: 8px; }
   & input[type="number"] { width: 82px; }
 }

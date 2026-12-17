@@ -84,7 +84,7 @@ export function stats({ segments, duration }, ftp) {
   let total = 0, peak = 0;
   for (const s of segments) {
     const a = s.p0 ?? .6, b = s.p1 ?? .6;
-    peak = Math.max(peak, s.p0, s.p1);
+    peak = Math.max(peak, a, b);
     total += (a + b) * .5 * s.duration;
     for (let sec = 0; sec < s.duration; sec++) power[s.start + sec] = a + (b - a) * (sec + .5) / s.duration;
   }

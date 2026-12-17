@@ -26,7 +26,7 @@ export const de = {
   bConflict: 'Speichere eine Kopie als „{name}“, um beide Versionen zu behalten.',
   bHardLink: 'Wähle einen beschreibbaren Ordner, der Hardlinks unterstützt, und versuche es erneut.',
   bRetry: '{e} — Prüfe den freien Speicherplatz und die Ordnerrechte und versuche es erneut.',
-  bRecovery: 'Das ursprüngliche Workout konnte nicht wiederhergestellt werden',
+  bRestoreFailed: 'Das ursprüngliche Workout konnte nicht wiederhergestellt werden',
   bRecoverAt: 'Speichere deine Änderungen als Kopie. Du findest das Original unter {path}',
   bExists: 'Name schon vergeben. Als Kopie speichern?',
   bSaveAs: 'Kopie speichern',
