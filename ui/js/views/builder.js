@@ -53,13 +53,12 @@ function generator() {
   </form><div class="b-results" aria-live="polite"></div>`;
 }
 
-function proposal({ name, w }, i) {
+function proposal({ series, label: structure, w }, i) {
   const m = stats(w, ftp());
   const profile = w.segments.map((s) => [s.duration, s.p0, s.p1]);
-  const split = name.indexOf(': ');
   return html`<button class="card b-option" data-act="use" data-i="${i}">
     <span class="eyebrow">${tHtml('bOption', { n: i + 1 })}</span>
-    <h2><span class="b-series">${name.slice(0, split)}</span><span class="sr-only">: </span><span class="b-structure">${name.slice(split + 2)}</span></h2>
+    <h2><span class="b-series">${series}</span><span class="sr-only">: </span><span class="b-structure">${structure}</span></h2>
     ${raw(miniProfile(profile, bounds(), { width: 360, height: 78 }))}
     <span class="meta">${fmtTime(w.duration)} · ${m.tss} TSS · ${m.intensity.toFixed(2)} IF</span>
     <span class="link">${tHtml('bChoose')} →</span></button>`;

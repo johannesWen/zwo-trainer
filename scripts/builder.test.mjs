@@ -63,6 +63,7 @@ test('duplicate segments appear once, distinct workouts with a colliding name ke
   const results = variants([base, duplicate, alternate]);
   assert.equal(results.length, 2);
   assert.deepEqual(results.map((r) => r.w.segments[0].cadence), [null, 90]);
+  assert.deepEqual(results.map((r) => [r.series, r.label]), [['Sweet Spot Builder', 'Sweet Spot 2x7min'], ['Golden Zone', 'Sweet Spot 2x7min']]);
   assert.deepEqual(results.map((r) => r.name), ['Sweet Spot Builder: Sweet Spot 2x7min', 'Golden Zone: Sweet Spot 2x7min']);
 });
 
