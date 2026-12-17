@@ -74,11 +74,12 @@ function tempoFormats(x, f) {
   return res;
 }
 
-function sweetspotFormats(x, f) {
+function sweetspotFormats(x, f, durMin) {
   const p = lerp(0.88, 0.93, x);
-  const cad = f.torque || f.climbing ? 65 : null;
+  const short = durMin === 30;
+  const cad = !short && (f.torque || f.climbing) ? 65 : null;
   const res = [];
-  for (const w of [8, 10, 12, 15, 20]) {
+  for (const w of short ? [7] : [8, 10, 12, 15, 20]) {
     for (let reps = 2; reps <= 5; reps++) {
       const rest = m(Math.max(3, Math.round(w / 3)));
       res.push({
@@ -157,9 +158,9 @@ function vo2Formats(x) {
   return res;
 }
 
-function anaerobicFormats(x) {
+function anaerobicFormats(x, f, durMin) {
   const res = [];
-  for (let reps = 4; reps <= 10; reps++) {
+  for (let reps = durMin === 30 ? 3 : 4; reps <= 10; reps++) {
     res.push({ format: 'ac-1min', label: `Anaerobic ${reps}x1min`, blocks: [intervals(reps, 60, lerp(1.25, 1.4, x), m(3), 0.5)], workSec: reps * 60 });
   }
   for (let reps = 6; reps <= 12; reps += 2) {
@@ -307,16 +308,11 @@ export function compose(req) {
 
   const dose = req.dose ?? workDose(rules, category, durMin, x);
   const doseSec = Math.max(60, dose * 60);
-  const cands = GENERATORS[category](x, f)
-    .map((c) => ({ ...c, dur: blocksDuration(c.blocks) }))
-    .filter((c) => c.dur <= budget - 60);
+  const all = GENERATORS[category](x, f, durMin).map((c) => ({ ...c, dur: blocksDuration(c.blocks) }));
+  const cands = all.filter((c) => c.dur <= budget - 60);
   if (!cands.length) {
-    // 30-minute slots can be shorter than the smallest main set. Keep the warm-up and recovery.
-    const short = category === 'sweetspot' ? series(2, [steady(m(7), lerp(.88, .93, x))], m(3), .55)
-      : category === 'anaerobic' ? [intervals(3, 60, lerp(1.25, 1.4, x), m(3), .5)] : null;
-    const smallest = GENERATORS[category](x, f).sort((a, b) => blocksDuration(a.blocks) - blocksDuration(b.blocks))[0];
-    const blocks = short || smallest.blocks;
-    cands.push({ ...smallest, blocks, dur: blocksDuration(blocks) });
+    // Short slots can use the last minute normally reserved for aerobic fill.
+    cands.push(all.sort((a, b) => a.dur - b.dur)[0]);
   }
   for (const c of cands) {
     c.score = Math.abs(c.workSec - doseSec) / doseSec + rng() * 0.25 + (c.format === req.avoidFormat ? 0.35 : 0) +

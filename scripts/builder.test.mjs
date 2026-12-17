@@ -7,12 +7,62 @@ import { isTestWorkout } from '../ui/js/tests.js';
 
 const data = JSON.parse(readFileSync(new URL('../ui/js/builder/engine/data.json', import.meta.url)));
 
-test('all categories fit each selectable duration, including short slots', () => {
+test('30-minute composed labels and work time match the short intervals', () => {
+  for (const [category, label, durations, goal] of [
+    ['sweetspot', 'Sweet Spot 2x7min', [420, 420]],
+    ['sweetspot', 'Sweet Spot 2x7min', [420, 420], 'climbing'],
+    ['anaerobic', 'Anaerobic 3x1min', [60, 60, 60]],
+  ]) {
+    const options = buildSingle({ category, goal, source: 'composed', durMin: 30, seed: 1, ftp: 250, weight: 75 }, data);
+    for (const option of options) {
+      const [{ w, name }] = variants([option]);
+      assert.equal(w.duration, 1800);
+      const efforts = w.segments.filter((s) => s.p0 >= (category === 'sweetspot' ? .88 : 1.2));
+      assert.deepEqual(efforts.map((s) => s.duration), durations);
+      assert.ok(efforts.every((s) => s.cadence === null));
+      assert.equal(option.label, label);
+      assert.ok(name.endsWith(': ' + label), name);
+      assert.equal(option.workSec, durations.length * durations[0]);
+    }
+  }
+});
+
+test('a mixed library set keeps its effort summary, excluding the warm-up and recoveries', () => {
+  const library = [{
+    id: 1, primary: 'sweetspot', level: 3, flags: [], workMin: { sweetspot: 20 },
+    blocks: [['w', 480, .45, .7], ['s', 600, .9], ['s', 120, .5], ['s', 300, .9],
+      ['s', 120, .5], ['s', 300, .9], ['c', 300, .6, .45]],
+  }];
+  const options = buildSingle({ category: 'sweetspot', durMin: 40, source: 'library', seed: 1 }, { library, rules: data.rules });
+  assert.equal(options[0].source.id, 1);
+  assert.match(variants(options)[0].name, /^.+: Sweet Spot 3 efforts, 20min$/);
+});
+
+test('duplicate segments appear once, distinct workouts with a colliding name keep their main set', () => {
+  const [base] = buildSingle({ category: 'sweetspot', source: 'composed', durMin: 30, seed: 1 }, data);
+  const duplicate = { ...base, seed: 234 };
+  const alternate = structuredClone(base);
+  alternate.blocks[0].cad = 90;
+  const results = variants([base, duplicate, alternate]);
+  assert.equal(results.length, 2);
+  assert.deepEqual(results.map((r) => r.w.segments[0].cadence), [null, 90]);
+  assert.deepEqual(results.map((r) => r.name), ['Sweet Spot Builder: Sweet Spot 2x7min', 'Golden Zone: Sweet Spot 2x7min']);
+});
+
+test('all categories give repeatable, distinct names at each selectable duration', () => {
   for (const category of ['auto','recovery','endurance','tempo','sweetspot','threshold','vo2max','anaerobic','sprint']) {
     for (let durMin = 30; durMin <= 180; durMin += 5) {
-      const results = variants(buildSingle({ category, durMin, ftp: 280, weight: 72, seed: 1 }, data));
+      const input = { category, durMin, ftp: 280, weight: 72, seed: 1 };
+      const results = variants(buildSingle(input, data));
+      assert.deepEqual(variants(buildSingle(input, data)), results);
       assert.ok(results.length && results.length <= 3);
-      for (const r of results) assert.equal(r.w.duration, durMin * 60, category + ' ' + durMin);
+      assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+      for (const r of results) {
+        assert.equal(r.w.duration, durMin * 60, category + ' ' + durMin);
+        assert.match(r.name, /^[A-Za-z ]+: .+/);
+        assert.ok(r.name.length <= 100, r.name);
+        if (['recovery', 'endurance'].includes(r.category)) assert.ok(r.name.endsWith(' ' + durMin + 'min'), r.name);
+      }
       if (category === 'recovery') assert.equal(results.length, 1);
     }
   }

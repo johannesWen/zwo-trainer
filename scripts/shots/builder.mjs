@@ -56,6 +56,8 @@ try {
       tweakRider: (p) => Object.assign(p.settings, { language, mode: 'workouts' }),
     });
     const s = helpers(page, server.base, theme);
+    let dataRequests = 0;
+    page.on('request', (req) => { if (req.url().endsWith('/engine/data.json')) dataRequests++; });
     page.setDefaultTimeout(5000);
     const act = (a) => s.click('[data-act="' + a + '"]');
     const field = (k) => page.locator('[data-field="' + k + '"]');
@@ -63,7 +65,6 @@ try {
     await s.open();
     if (language === 'en') await checkSidebar(s);
     await act('create-workout');
-    await page.selectOption('[name=category]', 'sweetspot');
     if (language === 'en') {
       await act('template');
       await act('import');
@@ -98,15 +99,23 @@ try {
       await act('create-workout');
     }
     await s.click('.b-generator summary');
+    await page.selectOption('[name=category]', 'sweetspot');
+    assert.equal(dataRequests, 0);
     await act('generate');
     await page.waitForSelector('.b-option');
+    assert.equal(dataRequests, 1);
+    const titles = await page.locator('.b-option').getByRole('heading').allTextContents();
+    assert.equal(new Set(titles).size, titles.length);
+    assert.match(titles[0], /^.+: Sweet Spot .+/);
     await checkWidth();
     await act('use');
     if (language === 'en') await s.click('#modal [data-r="1"]');
+    assert.equal(await field('name').inputValue(), titles[0]);
     await checkWidth();
     await s.click('.b-overview summary');
     await page.waitForSelector('.b-extra .zones-bar');
-    await field('name').fill('Tempo & <cadence> ' + language);
+    const name = language === 'fr' ? titles[0] : 'Tempo & <cadence> ' + language;
+    if (language !== 'fr') await field('name').fill(name);
     await s.click('[data-type="intervals"]');
     await field('repeat').fill('4');
     await field('p0w').fill('265');
@@ -127,15 +136,26 @@ try {
     assert.equal(await page.locator('.b-block').count(), count - 1);
     await s.key('Control+Shift+z');
     assert.equal(await page.locator('.b-block').count(), count);
-    await s.click('.b-head [data-act=back]');
-    await act('create-workout');
+    assert.equal(await field('name').inputValue(), name);
+    if (language === 'en') {
+      await s.click('#btn-settings');
+      await s.click('#tab-app');
+      await s.click('#lang-ctl [lang=de]');
+      assert.equal(await page.locator('[data-act=resume]').textContent(), 'Weiter bearbeiten');
+      await s.click('#lang-ctl [lang=en]');
+      await s.click('#modal .set-foot [data-act=close]');
+    } else {
+      await s.click('.b-head [data-act=back]');
+      await act('create-workout');
+    }
     await act('resume');
-    assert.equal(await field('name').inputValue(), 'Tempo & <cadence> ' + language);
+    assert.equal(await field('name').inputValue(), name);
     await s.click('.b-head [data-act=save]');
     await page.waitForSelector('.wrow[data-file^="My Workouts/"]');
     await s.click('.wrow[data-file^="My Workouts/"] .more');
     await act('build');
     await page.waitForSelector('[data-act=saveAs]');
+    assert.equal(await field('name').inputValue(), name);
     await checkWidth();
     await act('saveRide');
     await page.waitForSelector('#btn-play');

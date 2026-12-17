@@ -1,10 +1,11 @@
 # Workout builder implementation
 
-The desktop app uses a local adaptation of the single-session code from [SteffenR’s zwoWorkoutBuilder, v0.5.1](https://github.com/steffenr/zwo-workout-builder/tree/715bc142a839a1c9bf3af5869eb4853732ac280f). The upstream snapshot does not contain a licence file. Confirm permission for the code and derived workout data before distributing a build containing them.
+The desktop app adapts the single-session generator and data from [SteffenR’s zwoWorkoutBuilder at `51ee12a`](https://github.com/steffenr/zwo-workout-builder/tree/51ee12aec96af3b9196113100bf8cd3af81a3757). The [MIT licence](https://github.com/steffenr/zwo-workout-builder/blob/51ee12aec96af3b9196113100bf8cd3af81a3757/LICENSE) and copyright notice are included in the release through `src-tauri/about.hbs`.
 
 ## Source and updates
 
-- In `ui/js/builder/engine`, `single.js` combines the single-session generation and athlete model from `src/engine/plan.js` with the library/composition selection in `workout.js`. No plan, naming, ZIP, icTrainer, browser UI or service worker code is needed.
+- In `ui/js/builder/engine`, `single.js` combines the single-session generation and athlete model from `src/engine/plan.js` with the library/composition selection in `workout.js`.
+- `naming.js` adapts the English series names and single-workout titles from `src/engine/naming.js`. The generator supplies the main-set description after fitting the intervals to the requested duration. Endurance and recovery titles also include total minutes. After dropping duplicate segment sequences, the builder resolves title collisions within a batch by choosing another series for the same category. The selected title becomes ordinary editable text.
 - `blocks.js`, `rng.js`, `library.js` and `compose.js` are adapted from the corresponding engine files. Keep the short-session formats, sub-minute filler, explicit focus priority and opt-in endurance cadence changes when refreshing. `metrics.js` contains only timeline, effort detection and normalized power helpers from `src/core/zwo.js`. The Rust reader remains the only XML parser.
 - `data.json` loads from the app origin on first generation. It contains numeric power structures, category information and work dose anchors. The generation logic does not need workout titles, descriptions, plan names or the source archive.
 

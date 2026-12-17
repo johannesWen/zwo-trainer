@@ -1,6 +1,7 @@
 // Editor blocks contain a single level of repeated steps. The steps use the Rust segment shape.
 import { estimateTss } from '../zwo.js';
 import { normalizedPower } from './engine/metrics.js';
+import { workoutName } from './engine/naming.js';
 
 export const types = {
   warmup: 'segWarmup', steady: 'kindSteady', intervals: 'bIntervals', ramp: 'segRamp',
@@ -105,7 +106,8 @@ export function variants(options) {
     const key = JSON.stringify(w.segments.map((s) => [s.duration, s.p0, s.p1, s.cadence, s.type === 'maxeffort']));
     if (seen.has(key)) continue;
     seen.add(key);
-    results.push({ category: option.category, blocks, w });
+    const name = workoutName(option, w.duration / 60, results);
+    results.push({ name, category: option.category, blocks, w });
   }
   return results;
 }
