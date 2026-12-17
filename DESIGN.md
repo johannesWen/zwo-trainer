@@ -310,7 +310,7 @@ Place the selected step’s duration fields and Add message below the chart. Lis
 
 Put the editable title, undo, redo and save controls above a full-width diagram. **Save and ride** is the primary action. Show duration, TSS, IF and average power above the chart. Keep the original duration beside the current duration for generated workouts. Place **Details** directly below the chart with normalized power, peak power, energy and time and percentage in each zone.
 
-For an external edit or a duplicate title, use one confirmation dialog with the proposed copy title, **Cancel** and **Save a copy**. On cancellation or a failed save, keep the editor and the rider’s original title. Explain how to retry a failed save in the toast.
+For an external edit or a duplicate title on a new workout or copy, use one confirmation dialog with the proposed copy title, **Cancel** and **Save a copy**. On cancellation or a failed save, keep the editor and the rider’s original title. Explain how to retry a failed save in the toast. If the original is in a recovery file, show its full path in a dialog with **OK**. Wrap long titles and paths inside the dialog.
 
 The chart uses the existing ride diagram, with an outline on each occurrence of the selected step. During a drag, show the original bar with a translucent fill and dashed outline. Keep both shapes on the starting axes. If the preview exceeds an axis, extend it for both shapes and keep the extra room until release. Compare original and current values in a two-row tooltip opposite the pointer, clear of the watt axis. Show target power in both units and identify the selected ramp endpoint.
 

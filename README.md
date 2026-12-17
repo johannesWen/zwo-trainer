@@ -166,11 +166,13 @@ Use Ctrl (Command on Mac) with Z / Shift+Z to undo / redo, C / V to copy / paste
 
 **Save** writes a standard `.zwo` to **My Workouts** inside the selected workouts folder. Riders using this folder share the files. Repetitions become individual steps for other apps. The editor restores your groups, targets, cadence and messages when you reopen the file. The workout keeps its full title and punctuation even if the filename needs shortening or different characters.
 
-Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If another app changed the file, you can save a copy. If the new title is taken, confirm the suggested number, such as **Golden Zone: Sweet Spot 3x10min (2)**, or cancel to choose another name.
+When saving a new workout or a copy with a title already in use, confirm the suggested number, such as **Golden Zone: Sweet Spot 3x10min (2)**, or cancel to choose another name. Workouts in plans always open as copies.
 
 If the workouts folder is missing, choose one when saving. If you cancel or the save fails, your draft stays available. For a hard-link error, choose a writable local folder with hard-link support under **Settings → App**, then resume the draft and retry.
 
-**Save and ride** opens the ride screen with the exact workout you saved. Pedal or press Space to start. An ordinary ride does not advance a plan. Built-in FTP tests remain separate.
+**Save and ride** opens the ride screen with the exact workout you saved. Pedal or press Space to start. An ordinary ride does not advance a plan.
+
+Use **⋯ → Edit** on a builder workout to update it in place or **Save a copy** to keep both versions. Changing the title in place keeps the file path, favorites and ride history. If the file changed externally, save a copy. Built-in FTP tests remain separate.
 
 ---
 

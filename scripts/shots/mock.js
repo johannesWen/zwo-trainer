@@ -62,13 +62,8 @@ export function tauriMock(data) {
     save_profile: ({ profile: p }) => { Object.assign(profile, structuredClone(p)); return { ok: true }; },
     switch_profile: ({ id }) => { profile = profiles.find((p) => p.id === id); return appState(); },
     scan_library: () => data.library,
-    pick_zwo_dir: () => {
-      if (shots.folder === null) return null;
-      data.library.exists = true;
-      return data.library.root;
-    },
+    pick_zwo_dir: () => { data.library.exists = true; return data.library.root; },
     save_workout: async ({ document, source }) => {
-      if (shots.saveError) throw shots.saveError;
       const { expand } = await import('/js/builder/model.js');
       const { classify, estimateTss } = await import('/js/zwo.js');
       const id = 'My Workouts';

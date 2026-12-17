@@ -36,11 +36,11 @@ export { startRide, startTest };
 // ------------------------------------------------------------------ ride
 
 /** Load a workout (and test preparation if it is an FTP test) and open the ride screen. */
-async function startRide(file, planId, saved) {
+async function startRide(file, planId, savedWorkout) {
   // Save and ride uses the parsed bytes just published, even if the file changed during the scan.
-  const workout = saved ?? (await api.workout(file)).workout;
+  const workout = savedWorkout ?? (await api.workout(file)).workout;
   if (!workout.segments.length) return toast(t('noSegments'));
-  const info = saved ? null : workoutInfo(file);
+  const info = savedWorkout ? null : workoutInfo(file);
   if (info && isTestWorkout(info)) {
     const kind = classifyTest(info.profile, info.title);
     if (kind.kind === 'broken-ramp') {

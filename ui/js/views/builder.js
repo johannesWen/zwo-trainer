@@ -1,5 +1,5 @@
 // Lazy route. Like library.js, imports app and actions only for calls made after boot.
-import { $, $$, library, state, planById, folderOf, allWorkouts, bounds, ftp, weight, workoutInfo, confirmDialog, toast, mode } from '../core.js';
+import { $, $$, library, state, planById, folderOf, allWorkouts, bounds, ftp, weight, workoutInfo, confirmDialog, choiceDialog, toast, mode } from '../core.js';
 import { api, loadLibrary } from '../app.js';
 import { bindActions } from '../actions.js';
 import { invoke } from '../ble.js';
@@ -64,6 +64,22 @@ function proposal({ series, label: structure, w }, i) {
     <span class="link">${tHtml('bChoose')} →</span></button>`;
 }
 
+async function writeWorkout(root, document, source) {
+  try {
+    return await invoke('save_workout', { root, document, source });
+  } catch (e) {
+    const message = String(e);
+    if (source && message.startsWith('Workout changed.')) return { changed: true };
+    if (message.startsWith('Cannot create hard link.')) throw t('bHardLink');
+    const recovery = 'Original workout kept at ';
+    if (message.startsWith(recovery)) {
+      await choiceDialog(t('bRecovery'), t('bRecoverAt', { path: message.slice(recovery.length) }), [['ok', t('ok'), 'primary']]);
+      return;
+    }
+    throw t('bRetry', { e: message });
+  }
+}
+
 export function renderBuilder(host, file) {
   host.className = 'builder';
   const id = state.id, key = 'workout-draft-v1:' + id;
@@ -89,6 +105,7 @@ export function renderBuilder(host, file) {
   }
 
   async function begin(document, source = null, resume = false) {
+    if (source && isPlan(planById('My Workouts'))) source = null;
     if (!active()) return;
     if (!resume && draft && !await confirmDialog(t('bReplace'), draft.document.name, t('bReplaceOk'), true)) return;
     if (!active()) return;
@@ -106,20 +123,18 @@ export function renderBuilder(host, file) {
           if (!target || !active()) return;
           state.settings.zwoDir = target;
         }
-        let saved;
         const update = source && !copy && target === root;
-        if (update) {
-          try {
-            saved = await invoke('save_workout', { root: target, document: doc, source });
-          } catch (e) {
-            if (!String(e).startsWith('Workout changed.')) throw e;
-          }
+        const scan = async () => (await api.library()).plans.find((p) => p.id === 'My Workouts');
+        let folder = await scan();
+        if (!active()) return;
+        let saved;
+        if (update && !isPlan(folder)) {
+          saved = await writeWorkout(target, doc, source);
+          if (!saved || !active()) return;
+          if (saved.changed) folder = await scan();
         }
-        if (!saved) {
-          // A folder pick or an external edit can make the displayed library stale.
-          const current = await api.library();
+        if (!saved || saved.changed) {
           if (!active()) return;
-          const folder = current.plans.find((p) => p.id === 'My Workouts');
           const used = new Set((folder?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
           let name = doc.name;
           for (let n = 2; used.has(name.toLowerCase()); n++) name = doc.name + ' (' + n + ')';
@@ -129,9 +144,9 @@ export function renderBuilder(host, file) {
             if (!await confirmDialog(heading, message, t('bSaveAs')) || !active()) return;
             doc.name = name;
           }
-          saved = await invoke('save_workout', { root: target, document: doc, source: null });
+          saved = await writeWorkout(target, doc, null);
         }
-        if (!active()) return;
+        if (!saved || !active()) return;
         store(null);
         Object.assign(wf, { folder: 'My Workouts', q: '', dur: 'all', zones: new Set(), sort: 'name', limit: 80 });
         if (mode() !== 'workouts') {
