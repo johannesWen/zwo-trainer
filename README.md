@@ -148,7 +148,9 @@ Choose **Workouts → + Create workout**. You can also create your first workout
 - **Start blank** and add warm-up, steady, interval, ramp, recovery, free ride and cool-down blocks.
 - **Use a template** or choose **⋯ → Edit a copy** on a library workout. Only supported steps, cadence targets and messages carry over. The original and any plan progress stay intact.
 
-Drag blocks by their handles or move them with the arrows. Select adjacent blocks with their checkboxes and choose **Group** to repeat a sequence. Edit each step using the buttons in the properties panel. **Ungroup** makes every repetition independent. Groups have one level. A timed message repeats with its step.
+Drag blocks by their handles or move them with the arrows. Select adjacent blocks with their checkboxes and choose **Group** to repeat a sequence. Edit each step using the buttons in the properties panel. Changes and messages apply to every repetition. Choose **Ungroup** first to change just one. Groups have one level.
+
+Select a step and choose **Add message** below the chart. Type the message and set **Show after** in minutes and seconds from the start of the step. Leave it at **00:00** to show the message right away. Choose **Add** to confirm or **Cancel** to discard. Use **Edit** or **Remove** beside a message to change it later. If you shorten a step, the editor keeps any messages that fall outside it. Move each one before the end of the step or remove it to save. For a three-minute step, **02:59** works and **03:00** is too late.
 
 Drag a bar vertically for power or horizontally for duration. On a ramp, drag the left or right half to adjust that endpoint. Hold Shift to change the increments from 5 to 1 percentage point and from 30 to 5 seconds. The cadence field’s arrow keys use 5 rpm or 1 rpm with Shift. Enter exact minutes and seconds in the panel. Changing a duration changes the total workout time.
 

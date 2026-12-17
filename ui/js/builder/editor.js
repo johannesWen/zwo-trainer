@@ -8,10 +8,20 @@ import { Diagram, fmtTime, zoneColor } from '../render.js';
 import { IC } from '../components/icons.js';
 import { segCtl, selectSeg } from '../components/buttons.js';
 import { zoneBreakdown } from '../views/library.js';
-import { blockTime, expand, isRamp, newBlock, single, stats, types } from './model.js';
+import { blockTime, expand, isRamp, newBlock, single, stats, types, validCue } from './model.js';
 
 const kind = (s) => t(types[s.type]);
 const round = (n) => Math.round(n * 1e6) / 1e6;
+const pad = (n) => String(n).padStart(2, '0');
+function cueParts(seconds) {
+  const [whole, fraction] = String(seconds).split('.');
+  return [pad(Math.floor(seconds / 60)), pad(whole % 60) + (fraction ? '.' + fraction : '')];
+}
+function cueError(cue, duration) {
+  if (!cue.msg.trim()) return t('bEnterMessage');
+  if (!Number.isInteger(duration) || duration <= 0) return t('bInvalid');
+  return validCue(cue, duration) ? '' : t('bCueBefore', { time: cueParts(duration).join(':') });
+}
 const disabled = (v) => v && 'disabled';
 const tool = (action, key, icon, off) => html`<button class="btn ghost sm" data-act="${action}"
   title="${tText(key)}" aria-label="${tText(key)}" ${disabled(off)}>${icon ?? tHtml(key)}</button>`;
@@ -53,6 +63,14 @@ function powerFields(s, watts) {
     ${isRamp(s) && power('p1', t('bEnd'))}`;
 }
 
+function messages(s) {
+  return s.texts.map((x, k) => html`<div class="b-row b-cue">
+    <strong>${cueParts(x.t).join(':')}</strong><span class="grow">${x.msg}</span>
+    <button class="btn sm ghost" data-act="editCue" data-k="${k}">${tHtml('edit')}</button>
+    <button class="btn sm ghost" data-act="uncue" data-k="${k}">${tHtml('bRemove')}</button>
+    <span class="small b-cue-error">${cueError(x, s.duration)}</span></div>`);
+}
+
 function fields(b, j, watts) {
   if (!b) return html`<p class="muted">${tHtml('bAddHint')}</p>`;
   const s = b.steps[j];
@@ -60,6 +78,7 @@ function fields(b, j, watts) {
       <h3>${kind(s)}</h3><span class="grow"></span>
       ${number(t('bRepeat'), 'repeat', b.repeat, 1, 1000)}
     </div>
+    <span class="b-repeats small muted" ${b.repeat <= 1 && 'hidden'}>${tHtml('bRepeatHint')}</span>
     ${b.steps.length > 1 && html`<div class="b-row b-tabs">${b.steps.map((x, k) => html`<button data-act="step" data-j="${k}" class="btn sm ${k === j && 'primary'}">${k+1} · ${kind(x)}</button>`)}</div>`}
     <div class="b-fields">
       ${number(t('bDuration') + ' · min', 'min', Math.floor(s.duration / 60), 0, 1440)}
@@ -67,12 +86,7 @@ function fields(b, j, watts) {
       ${number(s.cadenceLow ? s.cadenceLow + '–' + s.cadenceHigh + ' rpm' : t('cadence'), 'cadence', s.cadence, 1, 300)}
     </div>
     ${!['freeride','maxeffort'].includes(s.type) && html`<div class="b-targets">${powerFields(s, watts)}</div>`}
-    ${s.texts.map((x, k) => html`<div class="b-row b-cue">
-      ${number(t('bAt'), 't' + k, x.t, 0, Math.max(0, s.duration - .001), 'any')}
-      <label class="grow">${tHtml('bMessage')}<input type="text" data-field="msg${k}" value="${x.msg}" required></label>
-      <button class="btn sm ghost" data-act="uncue" data-k="${k}" aria-label="${tText('delete')}">${IC.x}</button></div>`)}
-    <div class="b-row">${tool('cue', 'bCue', html`${IC.chat} ${tHtml('bCue')}`)}
-      ${tool('split', 'bSplit', null, b.steps.length === 1 && b.repeat === 1)}</div>`;
+    <div class="b-row">${tool('split', 'bSplit', null, b.steps.length === 1 && b.repeat === 1)}</div>`;
 }
 
 export function editWorkout(host, initial, existing, { back, persist, save, powerUnit, setPowerUnit }) {
@@ -84,18 +98,24 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   const step = () => current().steps[j];
   const snapshot = () => structuredClone({ doc, i, j });
   const marked = () => $$('[data-mark]:checked', host).map((el) => +el.dataset.mark);
-  mount(host, html`<div class="b-row b-head">
+  mount(host, html`<fieldset class="b-row b-head">
     ${tool('back','back','←')}
     <input class="grow" type="text" data-field="name" maxlength="100" required aria-label="${tText('name')}" placeholder="${tText('name')}">
     ${tool('undo', 'bUndo', '↶')}${tool('redo', 'bRedo', '↷')}
     ${existing && html`<button class="btn ghost" data-act="saveAs">${tHtml('bSaveAs')}</button>`}
     <button class="btn" data-act="save">${tHtml('save')}</button>
     <button class="btn primary" data-act="saveRide">▶ ${tHtml('bRide')}</button>
-  </div>
+  </fieldset>
   <div class="card b-overview">
     <div class="b-metrics"></div>
     <details><summary>${tHtml('details')}</summary><div class="b-extra"></div></details>
     <div class="b-chart"></div>
+    <div class="b-messages">
+      <div class="b-row">${tool('cue', 'bCue', html`${IC.chat} ${tHtml('bCue')}`)}
+        <span class="small muted b-selected"></span></div>
+      <div class="b-cues" aria-live="polite"></div>
+    </div>
+    <form class="b-compose" hidden></form>
     <div class="b-row small muted b-foot"><span>${tHtml('bDrag')}</span><span class="grow"></span>${ftp()} W FTP</div>
     <div class="b-notes small" role="status"></div>
   </div>
@@ -109,9 +129,61 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     <section class="card b-properties" aria-label="${tText('bProperties')}"></section>
   </div>`);
 
+  const form = q('.b-compose');
+  function showForm(open) {
+    form.hidden = !open;
+    q('.b-messages').hidden = open;
+    q('.b-head').disabled = open;
+    for (const el of $$('.b-add, .b-chart, .b-grid', host)) el.inert = open;
+  }
+  function closeCue() {
+    showForm(false);
+    form.replaceChildren();
+    q('[data-act=cue]').focus();
+  }
+  function compose(el) {
+    const index = el.dataset.k ?? step().texts.length;
+    const cue = step().texts[index];
+    const [min, sec] = cueParts(cue?.t ?? 0);
+    showForm(true);
+    form.dataset.index = index;
+    mount(form, html`<label class="grow">${tHtml('bMessage')} · ${kind(step())}
+      <input type="text" name="message" value="${cue?.msg}" aria-label="${tText('bMessage')}" required></label>
+      <fieldset class="b-row" aria-describedby="cue-error"><legend>${tHtml('bAt')}</legend>
+        <label>${tHtml('bMinutes')}<input type="number" name="minutes" value="${min}" min="0" required></label>
+        <label>${tHtml('bSeconds')}<input type="number" name="seconds" value="${sec}" min="0" step="any" required></label>
+      </fieldset>
+      <button type="submit" class="btn primary" disabled>${tHtml(cue ? 'bApply' : 'bAdd')}</button>
+      <button type="button" class="btn" data-act="cancelCue">${tHtml('cancel')}</button>
+      <span class="small b-cue-error" id="cue-error" role="status"></span>
+      ${current().repeat > 1 && html`<span class="b-repeats small muted">${tHtml('bRepeatHint')}</span>`}`);
+    if (cue) readCue();
+    form.elements.message.focus({ preventScroll: true });
+    q('.b-overview').scrollIntoView({ block: 'center' });
+  }
+  function readCue() {
+    const { message, minutes, seconds } = form.elements;
+    const cue = { t: minutes.valueAsNumber * 60 + seconds.valueAsNumber, msg: message.value };
+    const error = !minutes.validity.valid || !seconds.validity.valid || seconds.valueAsNumber >= 60
+      ? t('bCueTime') : cueError(cue, step().duration);
+    q('#cue-error').textContent = error;
+    form.querySelector('[type=submit]').disabled = !!error;
+    if (!error) return cue;
+  }
+  form.oninput = readCue;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const cue = readCue();
+    if (!cue) return;
+    checkpoint();
+    step().texts[form.dataset.index] = cue;
+    changed();
+    closeCue();
+  };
+
   function overview() {
-    const w = expand(doc.blocks);
-    const valid = w?.duration && doc.name.trim() && !q('input:invalid');
+    const w = expand(doc.blocks, { preview: true });
+    const valid = w?.duration && !w.invalidCue && doc.name.trim() && !q('input:invalid');
     for (const el of $$('[data-act^="save"]', host)) el.disabled = !valid || busy;
     q('[data-act=undo]').disabled = !undo.length;
     q('[data-act=redo]').disabled = !redo.length;
@@ -158,10 +230,17 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       input = null;
       q('[data-field=name]').value = doc.name;
       mount(q('.b-properties'), fields(current(), j, watts));
+      q('.b-messages').hidden = !current() || !form.hidden;
+      if (current()) drawMessages();
     }
     mount(q('.b-rows'), doc.blocks.map((b, n) => row(b, n, n === i)));
     tools();
     overview();
+  }
+  function drawMessages() {
+    const s = step();
+    q('.b-selected').textContent = kind(s) + ' · ' + fmtTime(s.duration);
+    mount(q('.b-cues'), messages(s));
   }
   function checkpoint() {
     undo.push(snapshot());
@@ -242,7 +321,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       changed();
     },
     split: () => {
-      const w = expand([current()]);
+      const w = expand([current()], { preview: true });
       if (!w) return toast(t('bInvalid'));
       checkpoint();
       const parts = w.segments.map((s) => single(structuredClone(current().steps[s.j])));
@@ -250,12 +329,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       j = 0;
       changed();
     },
-    cue: () => {
-      checkpoint();
-      step().texts.push({ t: 0, msg: '' });
-      changed();
-      $$('[data-field^=msg]', host).at(-1).focus();
-    },
+    cue: compose, editCue: compose, cancelCue: closeCue,
     uncue: (el) => { checkpoint(); step().texts.splice(+el.dataset.k, 1); changed(); },
   });
 
@@ -270,16 +344,15 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     if (key === 'name') doc.name = el.value;
     else if (key === 'repeat') {
       current().repeat = n;
+      q('.b-repeats').hidden = !(n > 1);
       q('[data-act=split]').disabled = current().steps.length === 1 && n === 1;
     } else if (key === 'min' || key === 'sec') {
       step().duration = q('[data-field=min]').valueAsNumber * 60 + q('[data-field=sec]').valueAsNumber;
-      $$('[data-field^=t]', host).forEach((x) => { x.max = Math.max(0, step().duration - .001); });
+      drawMessages();
     } else if (key === 'cadence') {
       step().cadence = el.value === '' ? null : n;
       delete step().cadenceLow; delete step().cadenceHigh;
-    } else if (key.startsWith('msg')) step().texts[+key.slice(3)].msg = el.value;
-    else if (key.startsWith('t')) step().texts[+key.slice(1)].t = n;
-    else {
+    } else {
       const p = el.validity.valid ? n / (watts ? ftp() : 100) : NaN;
       step()[key] = p;
       if (!isRamp(step())) step().p1 = p;
@@ -351,6 +424,10 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
   const shortcut = (e) => {
     if (modal.open || busy || !host.isConnected || $('#popover')) return;
     const key = e.key.toLowerCase();
+    if (!form.hidden) {
+      if (key === 'escape') closeCue();
+      return;
+    }
     if (e.target.matches('input[type=number][data-field=cadence]') && ['arrowup','arrowdown'].includes(key)) {
       e.preventDefault();
       const d = e.shiftKey ? 1 : 5;
