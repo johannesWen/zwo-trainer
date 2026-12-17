@@ -1,6 +1,6 @@
 // Editor controls, chart and undo history live only as long as this view.
 // Cycles with app/actions run only after boot.
-import { $, $$, bounds, ftp, toast, modal, rovingKey } from '../core.js';
+import { $, $$, OS, bounds, ftp, toast, modal, rovingKey } from '../core.js';
 import { bindActions } from '../actions.js';
 import { t, pct } from '../i18n/index.js';
 import { html, mount, tHtml, tText } from '../html.js';
@@ -25,8 +25,17 @@ function cueError(cue, duration) {
 }
 const disabled = (v) => v && 'disabled';
 const repeatHint = (repeat) => html`<span class="b-repeats small muted" ${!(repeat > 1) && 'hidden'}>${tHtml('bRepeatHint')}</span>`;
+const shortcuts = { Z: 'undo', 'Shift+Z': 'redo', Y: 'redo', C: 'copy', V: 'paste', D: 'duplicate', S: 'save' };
+function toolTitle(action, key) {
+  const keys = Object.keys(shortcuts).filter((k) => shortcuts[k] === action);
+  if (!keys.length) return html`title="${tText(key)}"`;
+  const mac = OS === 'mac';
+  const hint = keys.map((k) => mac ? '⌘' + k.replace('Shift+', '⇧') : 'Ctrl+' + k).join(' / ');
+  const aria = keys.map((k) => (mac ? 'Meta+' : 'Control+') + k).join(' ');
+  return html`title="${tText(key)} (${hint})" aria-keyshortcuts="${aria}"`;
+}
 const tool = (action, key, icon, off) => html`<button class="btn ghost sm" data-act="${action}"
-  title="${tText(key)}" aria-label="${tText(key)}" ${disabled(off)}>${icon ?? tHtml(key)}</button>`;
+  ${toolTitle(action, key)} aria-label="${tText(key)}" ${disabled(off)}>${icon ?? tHtml(key)}</button>`;
 
 function powerValue(p, asWatts) {
   if (!Number.isFinite(p)) return null;
@@ -104,7 +113,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
     <input class="grow" type="text" data-field="name" maxlength="100" required aria-label="${tText('name')}" placeholder="${tText('name')}">
     ${tool('undo', 'bUndo', '↶')}${tool('redo', 'bRedo', '↷')}
     ${existing && html`<button class="btn ghost" data-act="saveAs">${tHtml('bSaveAs')}</button>`}
-    <button class="btn" data-act="save">${tHtml('save')}</button>
+    <button class="btn" data-act="save" ${toolTitle('save', 'save')}>${tHtml('save')}</button>
     <button class="btn primary" data-act="saveRide">▶ ${tHtml('bRide')}</button>
   </fieldset>
   <div class="card b-overview">
@@ -581,7 +590,7 @@ export function editWorkout(host, initial, existing, { back, persist, save, powe
       return;
     }
     if (!e.ctrlKey && !e.metaKey) return;
-    const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', s: 'save', c: 'copy', v: 'paste', d: 'duplicate' }[key];
+    const action = shortcuts[e.shiftKey && key === 'z' ? 'Shift+Z' : key.toUpperCase()];
     if (!action || (['copy','paste'].includes(action) && e.target.matches('input, textarea'))) return;
     e.preventDefault();
     q('[data-act=' + action + ']')?.click();

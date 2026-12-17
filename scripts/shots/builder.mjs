@@ -244,6 +244,18 @@ async function checkPowerUnits(browser, base) {
   await click('+ Ramp');
   const field = (name) => page.getByRole('spinbutton', { name, exact: true });
   const save = page.getByRole('button', { name: 'Save', exact: true });
+  const mac = await page.locator('html').getAttribute('data-os') === 'mac';
+  for (const [action, keys] of Object.entries({
+    Undo: ['Z'], Redo: ['Shift+Z', 'Y'], Copy: ['C'], Paste: ['V'], Duplicate: ['D'], Save: ['S'],
+  })) {
+    const control = page.getByRole('button', { name: action, exact: true });
+    const title = await control.getAttribute('title');
+    const shortcuts = await control.getAttribute('aria-keyshortcuts');
+    for (const key of keys) {
+      assert.ok(title?.includes(mac ? '⌘' + (key === 'Shift+Z' ? '⇧Z' : key) : 'Ctrl+' + key), action);
+      assert.ok(shortcuts?.split(' ').includes((mac ? 'Meta+' : 'Control+') + key), action);
+    }
+  }
   const start = field('Start · W'), end = field('End · W');
   const cadence = field('Cadence');
   for (const [from, key, to] of [
