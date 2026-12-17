@@ -106,8 +106,7 @@ export function variants(options) {
     const key = JSON.stringify(w.segments.map((s) => [s.duration, s.p0, s.p1, s.cadence, s.type === 'maxeffort']));
     if (seen.has(key)) continue;
     seen.add(key);
-    const name = workoutName(option, w.duration / 60, results);
-    results.push({ name, category: option.category, blocks, w });
+    results.push({ ...workoutName(option, w.duration / 60, results), category: option.category, blocks, w });
   }
   return results;
 }

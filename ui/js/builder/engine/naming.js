@@ -16,11 +16,12 @@ export function workoutName({ category, label, seed }, durMin, previous) {
   if (category === 'endurance' || category === 'recovery') {
     label += `${/\d+x/.test(label) ? ',' : ''} ${durMin}min`;
   }
-  const series = SERIES[category];
-  const first = hash(`${seed}|${category}`) % series.length;
+  const choices = SERIES[category];
+  const first = hash(`${seed}|${category}`) % choices.length;
   // Each category has more series than the three suggestions in a batch.
-  for (let i = 0; i < series.length; i++) {
-    const name = `${series[(first + i) % series.length]}: ${label}`;
-    if (!previous.some((r) => r.name === name)) return name;
+  for (let i = 0; i < choices.length; i++) {
+    const series = choices[(first + i) % choices.length];
+    const name = `${series}: ${label}`;
+    if (!previous.some((r) => r.name === name)) return { name, series, label };
   }
 }
