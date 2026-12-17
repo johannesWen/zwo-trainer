@@ -122,18 +122,17 @@ export function renderBuilder(host, file) {
           if (!active()) return;
         }
         const update = source && !copy && target === root;
-        const scan = async () => (await api.library()).plans.find((p) => p.id === 'My Workouts');
-        let folder = await scan();
+        let scan = await api.library();
         if (!active()) return;
         let saved;
-        if (update && !isPlan(folder)) {
+        if (update && !isPlan(scan.plans.find((p) => p.id === 'My Workouts'))) {
           saved = await writeWorkout(target, doc, source);
           if (!saved || !active()) return;
-          if (saved.changed) folder = await scan();
+          if (saved.changed) scan = await api.library();
         }
         if (!saved || saved.changed) {
           if (!active()) return;
-          const used = new Set((folder?.workouts || []).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
+          const used = new Set(allWorkouts(scan).flatMap((w) => [w.title, w.name]).map((v) => v.toLowerCase()));
           let name = doc.name;
           for (let n = 2; used.has(name.toLowerCase()); n++) name = doc.name + ' (' + n + ')';
           if (update || name !== doc.name) {

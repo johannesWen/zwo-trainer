@@ -173,6 +173,21 @@ async function checkPlanCopy({ page, s, click, name }) {
   assert.match(await page.getByRole('dialog').innerText(), /Other XML details may be lost/);
   await click('Edit a copy');
   assert.equal(await name.inputValue(), 'Aerobic Foundation (copy)');
+  // A loose file has taken the next name since the editor opened.
+  await page.evaluate(() => {
+    const { invoke } = window.__TAURI__.core;
+    window.__TAURI__.core.invoke = async (cmd, args) => {
+      const result = await invoke(cmd, args);
+      if (cmd !== 'scan_library') return result;
+      window.__TAURI__.core.invoke = invoke;
+      const loose = { ...result.plans[0].workouts[0], file: 'ride.zwo', name: 'Aerobic Foundation (2)', title: 'ride' };
+      return { ...result, singles: [...result.singles, loose] };
+    };
+  });
+  await name.fill('Aerobic Foundation');
+  await click('Save');
+  assert.ok(await page.getByRole('dialog').getByText('Aerobic Foundation (3)', { exact: true }).isVisible());
+  await click('Cancel');
   await name.fill('Shorter');
   await click('Save');
   await s.click('[data-mode=plans]');
